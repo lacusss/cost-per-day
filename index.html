@@ -6,7 +6,12 @@
 <title>日均成本 · Cost per Day</title>
 <meta name="description" content="记录买过的东西，自动算出每天的使用成本。Track what you buy and see what it costs you per day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#e8704a">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="hero">
@@ -25,6 +30,7 @@
   <button class="tab active" role="tab" data-tab="items" aria-selected="true" data-i18n="tabItems">我的物品</button>
   <button class="tab" role="tab" data-tab="plan" aria-selected="false" data-i18n="tabPlan">买前算账</button>
   <button class="tab" role="tab" data-tab="upgrade" aria-selected="false" data-i18n="tabUpgrade">该换吗</button>
+  <button class="tab" role="tab" data-tab="stats" aria-selected="false" data-i18n="tabStats">统计</button>
 </nav>
 
 <main>
@@ -34,7 +40,23 @@
       <h2 data-i18n="tabItems">我的物品</h2>
       <button class="btn primary" id="addItemBtn" data-i18n="addItem">+ 添加物品</button>
     </div>
+    <div id="backupBanner" class="banner" hidden></div>
+    <div id="listToolbar" class="list-toolbar" hidden>
+      <input type="search" id="listSearch" autocomplete="off" data-i18n-ph="searchPh" placeholder="搜索名称…">
+      <select id="listSort">
+        <option value="dailyDesc" data-i18n="sortDailyDesc">每天最贵的在前</option>
+        <option value="dailyAsc" data-i18n="sortDailyAsc">每天最省的在前</option>
+        <option value="newest" data-i18n="sortNewest">最近买的在前</option>
+        <option value="oldest" data-i18n="sortOldest">最早买的在前</option>
+        <option value="price" data-i18n="sortPrice">价格最高的在前</option>
+        <option value="name" data-i18n="sortName">按名称</option>
+      </select>
+    </div>
     <div id="itemList" class="item-list"></div>
+    <details id="historySection" class="history" hidden>
+      <summary id="historyTitle"></summary>
+      <div id="historyList" class="item-list"></div>
+    </details>
   </section>
 
   <!-- plan before buying -->
@@ -115,8 +137,20 @@
         <label><span data-cur-label="newPrice">想换的新东西价格（可不填）</span><input type="number" inputmode="decimal" min="0" step="any" id="upgradeNewPrice" placeholder="0" autocomplete="off"></label>
         <label><span data-i18n="newYears">新东西打算用几年</span><input type="number" inputmode="decimal" min="0.1" step="any" id="upgradeNewYears" value="3" autocomplete="off"></label>
       </div>
+      <div class="upgrade-row">
+        <label><span data-cur-label="repairQuote">这次修理报价（可不填）</span><input type="number" inputmode="decimal" min="0" step="any" id="upgradeRepairQuote" placeholder="0" autocomplete="off"></label>
+        <label><span data-i18n="repairYears">修好后还能用几年</span><input type="number" inputmode="decimal" min="0.1" step="any" id="upgradeRepairYears" value="1" autocomplete="off"></label>
+      </div>
       <div id="upgradeResult"></div>
     </div>
+  </section>
+
+  <!-- stats -->
+  <section class="panel" id="panel-stats" role="tabpanel">
+    <div class="panel-head">
+      <h2 data-i18n="tabStats">统计</h2>
+    </div>
+    <div id="statsBody" class="stats-grid"></div>
   </section>
 </main>
 
@@ -167,6 +201,14 @@
       </div>
       <label><span data-i18n="fNote">备注</span><input type="text" name="itemNote" autocomplete="off" data-i18n-ph="phNote" placeholder="比如：黑五买的"></label>
     </details>
+    <div class="retire-box">
+      <label class="toggle"><input type="checkbox" name="retired" id="retiredToggle"> <span data-i18n="fRetired">已经卖掉 / 不用了</span></label>
+      <div class="row" id="retireFields" hidden>
+        <label><span data-i18n="fEndDate">哪天开始不用的</span><input type="date" name="endDate" autocomplete="off"></label>
+        <label><span data-i18n="fSoldPrice">卖了多少（没卖就填 0）</span><input type="number" name="soldPrice" inputmode="decimal" min="0" step="any" placeholder="0" autocomplete="off"></label>
+      </div>
+      <p class="form-error" id="formError" hidden></p>
+    </div>
     <div class="dialog-actions">
       <button type="button" class="btn danger" id="deleteItemBtn" hidden data-i18n="delete">删除</button>
       <span class="spacer"></span>
@@ -176,6 +218,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

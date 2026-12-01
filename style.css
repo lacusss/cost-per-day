@@ -236,6 +236,54 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
   .cat-items { padding-left: 6px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 
+/* ---------- list toolbar, backup banner, history ---------- */
+.list-toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.list-toolbar input { flex: 1 1 220px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fffdfa; }
+.list-toolbar select { width: auto; flex: 0 1 220px; }
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--amber-soft); border: 1px solid #f0d9a6; color: #6b4b0f; border-radius: 14px;
+  padding: 10px 14px; margin-bottom: 14px; font-size: 14px;
+}
+.banner-actions { display: flex; gap: 8px; }
+.history { margin-top: 24px; }
+.history summary { cursor: pointer; font-weight: 700; color: var(--ink-2); margin-bottom: 14px; }
+.item.retired { background: #fbf8f3; }
+.item.retired .daily b { color: var(--ink-2); }
+.form-error { margin: 0; color: var(--red); font-size: 13px; font-weight: 600; }
+.retire-box { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; border-top: 1px dashed var(--line); }
+
+/* ---------- repair vs replace ---------- */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.cmp { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; }
+.cmp span { font-size: 14px; color: var(--ink-2); font-weight: 600; }
+.cmp b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.cmp small { color: var(--muted); }
+.cmp.win { border-color: var(--teal); background: var(--teal-soft); }
+.cmp-verdict { grid-column: 1 / -1; margin: 0; font-weight: 600; color: var(--ink); }
+
+/* ---------- stats ---------- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.stats-grid h3 { font-size: 16px; margin-bottom: 14px; }
+.stats-wide { grid-column: 1 / -1; }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 9em) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { height: 12px; background: #f3ebdf; border-radius: 99px; overflow: hidden; }
+.bar-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #f3a07f); }
+.bar-value { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 220px; }
+.col { display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px; min-width: 0; }
+.col-value { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.col-bar { flex: 1; width: 100%; max-width: 44px; display: flex; align-items: flex-end; background: #f7f0e5; border-radius: 8px; }
+.col-bar i { display: block; width: 100%; border-radius: 8px; background: linear-gradient(180deg, #4fb3a6, var(--teal)); }
+.col-label { font-size: 12px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .cols { gap: 3px; height: 180px; }
+  .col-value { display: none; }
+  .compare { grid-template-columns: 1fr; }
+}
+
 /* ---------- footer ---------- */
 .foot { max-width: var(--wrap); margin: 24px auto 40px; padding: 0 var(--gutter); }
 .foot-actions { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }

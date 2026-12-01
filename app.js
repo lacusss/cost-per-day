@@ -116,6 +116,43 @@ const I18N = {
     rateLive: '汇率：1 USD = {cny} CNY = {eur} EUR（{date} 更新）',
     rateOffline: '汇率：1 USD ≈ {cny} CNY ≈ {eur} EUR（暂时连不上汇率服务，用的是估算值）',
     approx: '≈ {v}',
+    tabStats: '统计',
+    fRetired: '已经卖掉 / 不用了',
+    fEndDate: '哪天开始不用的',
+    fSoldPrice: '卖了多少（没卖就填 0）',
+    retiredBadge: '已结算',
+    perDayFinal: '/ 天（最终）',
+    usedFor: '一共用了 {time}',
+    soldFor: '卖了 {v}',
+    notSold: '没有卖',
+    historyTitle: '历史：已卖掉或不用的（{n}）',
+    endBeforeStart: '“不用的日期”不能早于购买日期。',
+    endFuture: '“不用的日期”不能是将来的日子。',
+    searchPh: '搜索名称…',
+    sortDailyDesc: '每天最贵的在前',
+    sortDailyAsc: '每天最省的在前',
+    sortNewest: '最近买的在前',
+    sortOldest: '最早买的在前',
+    sortPrice: '价格最高的在前',
+    sortName: '按名称',
+    noMatch: '没有找到「{q}」',
+    backupNever: '你还没有备份过。数据只存在这个浏览器里，建议现在备份一份。',
+    backupStale: '上次备份是 {time}前，之后的改动还没有备份。',
+    backupNow: '立即备份',
+    backupLater: '稍后',
+    repairQuote: '这次修理报价（{cur}，可不填）',
+    repairYears: '修好后还能用几年',
+    cmpRepair: '修好继续用',
+    cmpReplace: '买新的',
+    cmpRepairCheaper: '修更划算：每天少花 {v}。',
+    cmpReplaceCheaper: '换新更划算：每天少花 {v}。',
+    cmpSame: '修和换每天花的钱差不多，看你更喜欢哪个。',
+    cmpHint: '填上「修理报价」和「新东西价格」，就能并排比较修和换。',
+    statsByGroup: '现在每天花在哪些类别上',
+    statsSpentByGroup: '各类别一共花了多少',
+    statsByMonth: '最近 12 个月每月买了多少',
+    statsEmpty: '先添加一些物品，这里会显示图表。',
+    msPaidOff: '能卖的钱已经比花的多了，相当于白用 🎉',
     days: n => `${n} 天`,
     months: n => `${n} 个月`,
     years: n => `${n} 年`,
@@ -231,6 +268,43 @@ const I18N = {
     rateLive: 'Rates: 1 USD = {cny} CNY = {eur} EUR (updated {date})',
     rateOffline: 'Rates: 1 USD ≈ {cny} CNY ≈ {eur} EUR (rate service unreachable, using estimates)',
     approx: '≈ {v}',
+    tabStats: 'Stats',
+    fRetired: 'Sold or no longer used',
+    fEndDate: 'Stopped using on',
+    fSoldPrice: 'Sold for (0 if not sold)',
+    retiredBadge: 'Settled',
+    perDayFinal: '/ day (final)',
+    usedFor: 'Used for {time}',
+    soldFor: 'Sold for {v}',
+    notSold: 'Not sold',
+    historyTitle: 'History: sold or retired ({n})',
+    endBeforeStart: 'The “stopped using” date can’t be before the purchase date.',
+    endFuture: 'The “stopped using” date can’t be in the future.',
+    searchPh: 'Search by name…',
+    sortDailyDesc: 'Highest daily cost',
+    sortDailyAsc: 'Lowest daily cost',
+    sortNewest: 'Newest first',
+    sortOldest: 'Oldest first',
+    sortPrice: 'Highest price',
+    sortName: 'By name',
+    noMatch: 'Nothing matches “{q}”',
+    backupNever: 'You haven’t backed up yet. Your data lives only in this browser — save a backup now.',
+    backupStale: 'Your last backup was {time} ago, and newer changes aren’t backed up.',
+    backupNow: 'Back up now',
+    backupLater: 'Later',
+    repairQuote: 'Repair quote ({cur}, optional)',
+    repairYears: 'Years it would last after repair',
+    cmpRepair: 'Repair it',
+    cmpReplace: 'Buy new',
+    cmpRepairCheaper: 'Repairing is cheaper by {v} a day.',
+    cmpReplaceCheaper: 'Buying new is cheaper by {v} a day.',
+    cmpSame: 'Repairing and replacing cost about the same per day. Go with what you prefer.',
+    cmpHint: 'Enter a repair quote and a replacement price to compare the two side by side.',
+    statsByGroup: 'What you spend per day, by category',
+    statsSpentByGroup: 'Total spent by category',
+    statsByMonth: 'Spending by month (last 12 months)',
+    statsEmpty: 'Add some items and charts will show up here.',
+    msPaidOff: 'Its resale value is more than you paid — it’s free to use 🎉',
     days: n => `${n} ${n === 1 ? 'day' : 'days'}`,
     months: n => `${n} ${n === 1 ? 'month' : 'months'}`,
     years: n => `${n} years`,
@@ -530,7 +604,7 @@ document.getElementById('catPanel').addEventListener('click', e => {
 
 /** Older saves used '$' / '¥' symbols. */
 function normCur(c, fallback = 'USD') {
-  if (c in CURRENCIES) return c;
+  if (typeof c === 'string' && Object.prototype.hasOwnProperty.call(CURRENCIES, c)) return c;
   if (c === '$') return 'USD';
   if (c === '¥') return 'CNY';
   if (c === '€') return 'EUR';
@@ -553,12 +627,27 @@ function load() {
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    markChanged();
     return true;
   } catch (e) {
     alert(t('saveFailed'));
     return false;
   }
 }
+
+/* ---------- backup reminder: when the data last changed and was last exported ---------- */
+
+const BACKUP_KEY = 'cost-per-day.backup';
+
+function backupInfo() {
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY)) || {}; } catch (e) { return {}; }
+}
+
+function setBackupInfo(patch) {
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ...backupInfo(), ...patch })); } catch (e) { /* not critical */ }
+}
+
+function markChanged() { setBackupInfo({ lastChange: Date.now() }); }
 
 function num(v, fallback = 0) {
   const n = parseFloat(v);
@@ -588,8 +677,13 @@ function sanitizeItem(it, defaultCur) {
     note: String(it.note || '').slice(0, 120),
     image: safeImage(it.image),
     desc: typeof it.desc === 'string' ? it.desc.slice(0, 160) : '',
+    // Sold / no longer used: the day it stopped and what it sold for. '' = still in use.
+    endDate: isRealDate(it.endDate) && it.endDate >= it.date ? it.endDate : '',
+    soldPrice: num(it.soldPrice),
   };
 }
+
+const isRetired = item => !!item.endDate;
 
 /**
  * Only Wikimedia image URLs and photos the person uploaded (small JPEG data URLs) are kept,
@@ -653,22 +747,35 @@ function parseDate(s) {
   return new Date(y, m - 1, d);
 }
 
-/** Days in use, counting the purchase day as day 1. 0 if bought in the future. */
+/**
+ * Days in use, counting the purchase day as day 1. 0 if bought in the future.
+ * A retired item stops counting on its end date.
+ */
 function daysUsed(item) {
   const n = new Date();
   const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  const diff = Math.round((today - parseDate(item.date)) / DAY);
+  const start = parseDate(item.date);
+  // "Stopped using on" is the first day it wasn't used, so that day doesn't count (minimum 1 day).
+  if (item.endDate) return Math.max(1, Math.round((parseDate(item.endDate) - start) / DAY));
+  const diff = Math.round((today - start) / DAY);
   return diff < 0 ? 0 : diff + 1;
 }
 
-/** All money values in the display currency. */
+/**
+ * All money values in the display currency.
+ * In use: price + repairs − what it could sell for now. Retired: price + repairs − what it sold for.
+ * paidOff: the money back is at least what was spent, so it cost nothing (net shows as 0).
+ */
 function stats(item) {
   const days = daysUsed(item);
-  const net = convert(Math.max(0, item.price + item.repairs - item.resale), item.currency, state.currency);
+  const back = isRetired(item) ? item.soldPrice : item.resale;
+  const raw = item.price + item.repairs - back;
+  const net = convert(Math.max(0, raw), item.currency, state.currency);
   const expectedDays = Math.max(1, Math.round(item.years * 365));
   return {
     days,
     net,
+    paidOff: raw <= 0 && back > 0,
     expectedDays,
     daily: days > 0 ? net / days : null,
     dailyAtEnd: net / expectedDays,
@@ -731,6 +838,7 @@ function renderRateNote() {
 /* ================= items tab ================= */
 
 function nextMilestone(s) {
+  if (s.paidOff) return t('msPaidOff');
   if (s.daily == null || s.net === 0) return '';
   const steps = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
   const target = steps.find(x => x < s.daily - 1e-9);
@@ -740,9 +848,102 @@ function nextMilestone(s) {
   return t('msNext', { time: duration(needDays), v: money(target) });
 }
 
+const SORTS = {
+  dailyDesc: (a, b) => (stats(b).daily ?? Infinity) - (stats(a).daily ?? Infinity),
+  dailyAsc: (a, b) => (stats(a).daily ?? Infinity) - (stats(b).daily ?? Infinity),
+  newest: (a, b) => b.date.localeCompare(a.date),
+  oldest: (a, b) => a.date.localeCompare(b.date),
+  price: (a, b) => convert(b.price, b.currency, 'USD') - convert(a.price, a.currency, 'USD'),
+  name: (a, b) => a.name.localeCompare(b.name, I18N[lang].locale),
+};
+let listQuery = '';
+let listSort = 'dailyDesc';
+let backupSnoozed = false;
+
+function itemCard(item) {
+  const s = stats(item);
+  const cat = catById(item.category);
+  const retired = isRetired(item);
+  const pct = Math.min(100, Math.round(s.progress * 100));
+  const over = s.progress >= 1;
+  const priceText = money(item.price, item.currency)
+    + (item.currency !== state.currency ? ` (${t('approx', { v: money(convert(item.price, item.currency, state.currency)) })})` : '');
+  const top = `
+    <div class="item-top">
+      ${item.image
+        ? `<div class="item-emoji has-img" data-emoji="${cat.emoji}"><img src="${esc(item.image)}" alt="" loading="lazy"></div>`
+        : `<div class="item-emoji">${cat.emoji}</div>`}
+      <div>
+        <div class="item-name">${esc(item.name)}</div>
+        <div class="item-meta">${priceText} · ${t('boughtOn', { date: item.date })}</div>
+        ${item.desc ? `<div class="item-desc">${esc(item.desc)}</div>` : ''}
+      </div>
+      <button class="btn ghost small item-edit" data-action="edit" data-id="${esc(item.id)}">${t('edit')}</button>
+    </div>`;
+
+  if (retired) {
+    return `
+      <article class="card item retired">
+        ${top}
+        <div class="daily"><b>${money(s.daily)}</b><span>${t('perDayFinal')}</span></div>
+        <div class="item-foot">
+          <span>${t('usedFor', { time: duration(s.days) })} · ${item.soldPrice ? t('soldFor', { v: money(item.soldPrice, item.currency) }) : t('notSold')}</span>
+          <span class="badge accent">${t('retiredBadge')}</span>
+        </div>
+        ${s.paidOff ? `<div class="milestone">${t('msPaidOff')}</div>` : ''}
+      </article>`;
+  }
+
+  const badge = s.days === 0
+    ? `<span class="badge accent">${t('notStarted')}</span>`
+    : over
+      ? `<span class="badge amber">${t('overLife')}</span>`
+      : `<span class="badge teal">${t('lifeUsed', { pct })}</span>`;
+  const milestone = nextMilestone(s);
+  return `
+    <article class="card item">
+      ${top}
+      <div class="daily">
+        <b>${s.days === 0 ? '—' : money(s.daily)}</b><span>${t('perDay')}</span>
+      </div>
+      <div class="progress ${over ? 'over' : ''}" title="${esc(t('progressTitle', { days: s.days, total: s.expectedDays }))}"><i style="width:${pct}%"></i></div>
+      <div class="item-foot">
+        <span>${t('usedLine', { days: s.days, years: item.years })}</span>
+        ${badge}
+      </div>
+      <div class="item-foot">
+        <span>${t('atEnd', { v: money(s.dailyAtEnd) })}</span>
+      </div>
+      ${milestone ? `<div class="milestone">${milestone}</div>` : ''}
+    </article>`;
+}
+
+function renderBackupBanner() {
+  const el = $('#backupBanner');
+  const info = backupInfo();
+  const changedSince = (info.lastChange || 0) > (info.lastExport || 0);
+  const staleDays = info.lastExport ? Math.floor((Date.now() - info.lastExport) / DAY) : Infinity;
+  // Never backed up at all, or changed since the last backup and that was 3+ days ago.
+  const show = state.items.length > 0 && !backupSnoozed && (!info.lastExport || (changedSince && staleDays >= 3));
+  el.hidden = !show;
+  if (!show) return;
+  el.innerHTML = `
+    <span>💾 ${info.lastExport ? t('backupStale', { time: duration(staleDays) }) : t('backupNever')}</span>
+    <span class="banner-actions">
+      <button class="btn small primary" data-backup="now">${t('backupNow')}</button>
+      <button class="btn small ghost" data-backup="later">${t('backupLater')}</button>
+    </span>`;
+}
+
 function renderItems() {
   const list = $('#itemList');
+  const history = $('#historySection');
+  const toolbar = $('#listToolbar');
+  renderBackupBanner();
+
   if (state.items.length === 0) {
+    toolbar.hidden = true;
+    history.hidden = true;
     list.innerHTML = `
       <div class="empty card">
         <div class="big">🧾</div>
@@ -753,55 +954,32 @@ function renderItems() {
     return;
   }
 
-  const sorted = [...state.items].sort((a, b) => (stats(b).daily ?? Infinity) - (stats(a).daily ?? Infinity));
-  list.innerHTML = sorted.map(item => {
-    const s = stats(item);
-    const cat = catById(item.category);
-    const pct = Math.min(100, Math.round(s.progress * 100));
-    const over = s.progress >= 1;
-    const badge = s.days === 0
-      ? `<span class="badge accent">${t('notStarted')}</span>`
-      : over
-        ? `<span class="badge amber">${t('overLife')}</span>`
-        : `<span class="badge teal">${t('lifeUsed', { pct })}</span>`;
-    const milestone = nextMilestone(s);
-    const priceText = money(item.price, item.currency)
-      + (item.currency !== state.currency ? ` (${t('approx', { v: money(convert(item.price, item.currency, state.currency)) })})` : '');
-    return `
-      <article class="card item">
-        <div class="item-top">
-          ${item.image
-            ? `<div class="item-emoji has-img" data-emoji="${cat.emoji}"><img src="${esc(item.image)}" alt="" loading="lazy"></div>`
-            : `<div class="item-emoji">${cat.emoji}</div>`}
-          <div>
-            <div class="item-name">${esc(item.name)}</div>
-            <div class="item-meta">${priceText} · ${t('boughtOn', { date: item.date })}</div>
-            ${item.desc ? `<div class="item-desc">${esc(item.desc)}</div>` : ''}
-          </div>
-          <button class="btn ghost small item-edit" data-action="edit" data-id="${esc(item.id)}">${t('edit')}</button>
-        </div>
-        <div class="daily">
-          <b>${s.days === 0 ? '—' : money(s.daily)}</b><span>${t('perDay')}</span>
-        </div>
-        <div class="progress ${over ? 'over' : ''}" title="${esc(t('progressTitle', { days: s.days, total: s.expectedDays }))}"><i style="width:${pct}%"></i></div>
-        <div class="item-foot">
-          <span>${t('usedLine', { days: s.days, years: item.years })}</span>
-          ${badge}
-        </div>
-        <div class="item-foot">
-          <span>${t('atEnd', { v: money(s.dailyAtEnd) })}</span>
-        </div>
-        ${milestone ? `<div class="milestone">${milestone}</div>` : ''}
-      </article>`;
-  }).join('');
+  toolbar.hidden = state.items.length < 2 && !listQuery.trim(); // never hide an active search
+  const q = listQuery.trim().toLowerCase();
+  const shown = state.items
+    .filter(i => !q || i.name.toLowerCase().includes(q) || catLabel(catById(i.category)).toLowerCase().includes(q))
+    .sort(SORTS[listSort] || SORTS.dailyDesc);
+  const active = shown.filter(i => !isRetired(i));
+  const retired = shown.filter(isRetired);
+
+  list.innerHTML = active.length
+    ? active.map(itemCard).join('')
+    : (q && !retired.length ? `<div class="empty card"><p>${t('noMatch', { q: esc(listQuery.trim()) })}</p></div>` : '');
+
+  history.hidden = retired.length === 0;
+  if (retired.length) {
+    $('#historyTitle').textContent = t('historyTitle', { n: retired.length });
+    $('#historyList').innerHTML = retired.map(itemCard).join('');
+  }
 }
 
 function renderHeroStats() {
   const items = state.items;
+  const active = items.filter(i => !isRetired(i));
   const total = items.reduce((sum, it) => sum + convert(it.price, it.currency, state.currency), 0);
-  const dailyTotal = items.reduce((sum, it) => sum + (stats(it).daily || 0), 0);
+  const dailyTotal = active.reduce((sum, it) => sum + (stats(it).daily || 0), 0);
   $('#heroStats').innerHTML = `
-    <div class="stat"><b>${items.length}</b><span>${t('statCount')}</span></div>
+    <div class="stat"><b>${active.length}</b><span>${t('statCount')}</span></div>
     <div class="stat"><b>${money(total)}</b><span>${t('statTotal')}</span></div>
     <div class="stat"><b>${money(dailyTotal)}</b><span>${t('statDaily')}</span></div>`;
 }
@@ -885,6 +1063,11 @@ function openDialog(item) {
   f.repairs.value = item && item.repairs ? item.repairs : '';
   f.itemNote.value = item ? item.note : '';
   form.querySelector('details').open = !!(item && (item.resale || item.repairs || item.note));
+  f.retired.checked = !!(item && item.endDate);
+  f.endDate.value = item && item.endDate ? item.endDate : todayStr();
+  f.soldPrice.value = item && item.soldPrice ? item.soldPrice : '';
+  $('#retireFields').hidden = !f.retired.checked;
+  $('#formError').hidden = true;
   const box = form.querySelector('.lookup');
   setPick(box, item && (item.image || item.desc) ? { title: item.name, image: item.image, desc: item.desc } : null);
   dialog.showModal();
@@ -895,11 +1078,24 @@ form.elements.category.addEventListener('change', () => {
   if (!yearsTouched) form.elements.years.value = catById(form.elements.category.value).years;
 });
 form.elements.years.addEventListener('input', () => { yearsTouched = true; });
+form.elements.retired.addEventListener('change', () => {
+  $('#retireFields').hidden = !form.elements.retired.checked;
+  $('#formError').hidden = true;
+});
 
 form.addEventListener('submit', e => {
   e.preventDefault();
   const f = form.elements;
+  const retired = f.retired.checked;
+  const endErr = !retired ? '' : (f.endDate.value && f.endDate.value < f.date.value) ? 'endBeforeStart'
+    : (f.endDate.value > todayStr()) ? 'endFuture' : '';
+  if (endErr) {
+    $('#formError').textContent = t(endErr);
+    $('#formError').hidden = false;
+    return;
+  }
   const existing = state.items.find(i => i.id === editingId);
+  const before = existing ? { ...existing } : null;
   const item = sanitizeItem({
     ...(existing || {}),
     id: editingId || uid(),
@@ -914,11 +1110,17 @@ form.addEventListener('submit', e => {
     note: f.itemNote.value.trim(),
     image: (picks.get(form.querySelector('.lookup')) || {}).image || '',
     desc: (picks.get(form.querySelector('.lookup')) || {}).desc || '',
+    endDate: retired ? (f.endDate.value || todayStr()) : '',
+    soldPrice: retired ? f.soldPrice.value : 0,
   }, state.currency);
   if (!item) return;
   if (existing) Object.assign(existing, item);
   else state.items.push(item);
-  save();
+  if (!save()) {
+    // Not saved: undo the change and keep the form open.
+    if (existing) Object.assign(existing, before); else state.items.pop();
+    return;
+  }
   dialog.close();
   renderAll();
   toast(existing ? t('toastSaved') : t('toastAdded', { name: item.name }));
@@ -928,8 +1130,9 @@ $('#cancelBtn').addEventListener('click', () => dialog.close());
 $('#deleteItemBtn').addEventListener('click', () => {
   const item = state.items.find(i => i.id === editingId);
   if (!item || !confirm(t('confirmDelete', { name: item.name }))) return;
+  const before = state.items;
   state.items = state.items.filter(i => i.id !== editingId);
-  save();
+  if (!save()) { state.items = before; return; }
   dialog.close();
   renderAll();
   toast(t('toastDeleted'));
@@ -1008,13 +1211,14 @@ function upgradeItem() {
 function renderUpgradeSelect() {
   const sel = $('#upgradeItem');
   const prev = sel.value;
-  if (state.items.length === 0) {
+  const active = state.items.filter(i => !isRetired(i));
+  if (active.length === 0) {
     sel.innerHTML = `<option value="">${t('upgradeNone')}</option>`;
     sel.disabled = true;
   } else {
     sel.disabled = false;
-    sel.innerHTML = state.items.map(i => `<option value="${esc(i.id)}">${catById(i.category).emoji} ${esc(i.name)}</option>`).join('');
-    if (state.items.some(i => i.id === prev)) sel.value = prev;
+    sel.innerHTML = active.map(i => `<option value="${esc(i.id)}">${catById(i.category).emoji} ${esc(i.name)}</option>`).join('');
+    if (active.some(i => i.id === prev)) sel.value = prev;
   }
   syncUpgradeInputs();
 }
@@ -1035,7 +1239,8 @@ function renderUpgrade() {
 
   const s = stats(item);
   const sat = item.satisfaction;
-  const repairRatio = item.price ? item.repairs / item.price : 0;
+  // A free item with repair costs counts as fully "repaired away".
+  const repairRatio = item.price ? item.repairs / item.price : (item.repairs > 0 ? 1 : 0);
   const usage = s.progress;
   const newPrice = num($('#upgradeNewPrice').value);
   const newYears = num($('#upgradeNewYears').value, 3) || 3;
@@ -1061,18 +1266,40 @@ function renderUpgrade() {
   if (repairRatio >= 0.3) reasons.push(t('rRepairsHigh', { pct: Math.round(repairRatio * 100) }));
   else if (item.repairs > 0) reasons.push(t('rRepairsLow', { v: money(item.repairs, item.currency) }));
 
+  let newDaily = null;
   if (newPrice > 0) {
     const credit = Math.min(convert(item.resale, item.currency, state.currency), newPrice);
-    const newDaily = (newPrice - credit) / (newYears * 365);
+    newDaily = (newPrice - credit) / (newYears * 365);
     reasons.push(t('rNew', { credit: credit ? t('rNewCredit', { v: money(credit) }) : '', years: newYears, v: money(newDaily) }));
     reasons.push(t('rSunk'));
+  }
+
+  // Repair vs. replace, side by side (amounts in the display currency).
+  const quote = num($('#upgradeRepairQuote').value);
+  const repairYears = num($('#upgradeRepairYears').value, 1) || 1;
+  let compare = '';
+  if (quote > 0 && newDaily != null) {
+    const repairDaily = quote / (repairYears * 365);
+    const diff = Math.abs(repairDaily - newDaily);
+    const verdict = diff < 0.005 ? t('cmpSame')
+      : repairDaily < newDaily ? t('cmpRepairCheaper', { v: money(diff) }) : t('cmpReplaceCheaper', { v: money(diff) });
+    const win = repairDaily <= newDaily ? 'repair' : 'replace';
+    compare = `
+      <div class="compare">
+        <div class="cmp ${win === 'repair' ? 'win' : ''}"><span>🔧 ${t('cmpRepair')}</span><b>${money(repairDaily)}</b><small>${t('perDay')}</small></div>
+        <div class="cmp ${win === 'replace' ? 'win' : ''}"><span>🛒 ${t('cmpReplace')}</span><b>${money(newDaily)}</b><small>${t('perDay')}</small></div>
+        <p class="cmp-verdict">${esc(verdict)}</p>
+      </div>`;
+  } else if (quote > 0 || newPrice > 0) {
+    compare = `<p class="hint">${t('cmpHint')}</p>`;
   }
 
   out.innerHTML = `
     <div class="advice ${level}">
       <h4>${title}</h4>
       <ul>${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-    </div>`;
+    </div>
+    ${compare}`;
 }
 
 $('#upgradeItem').addEventListener('change', () => { syncUpgradeInputs(); renderUpgrade(); });
@@ -1088,6 +1315,72 @@ $('#upgradeRepairs').addEventListener('input', () => {
 });
 $('#upgradeNewPrice').addEventListener('input', renderUpgrade);
 $('#upgradeNewYears').addEventListener('input', renderUpgrade);
+$('#upgradeRepairQuote').addEventListener('input', renderUpgrade);
+$('#upgradeRepairYears').addEventListener('input', renderUpgrade);
+
+/* ================= stats tab ================= */
+
+/** A list of horizontal bars: [{ label, value }], biggest first. */
+function barList(rows, fmt) {
+  const max = Math.max(...rows.map(r => r.value), 0) || 1;
+  return `<div class="bars">${rows.map(r => `
+    <div class="bar-row">
+      <span class="bar-label">${r.label}</span>
+      <span class="bar-track"><i style="width:${Math.max(2, (r.value / max) * 100).toFixed(1)}%"></i></span>
+      <span class="bar-value">${fmt(r.value)}</span>
+    </div>`).join('')}</div>`;
+}
+
+function renderStats() {
+  const body = $('#statsBody');
+  if (!state.items.length) {
+    body.innerHTML = `<div class="empty card"><div class="big">📊</div><p>${t('statsEmpty')}</p></div>`;
+    return;
+  }
+  const groupName = g => `${g.items[0][1]} ${esc(lang === 'zh' ? g.zh : g.en)}`;
+  const byGroup = (items, value) => CATEGORY_GROUPS
+    .map((g, i) => ({ label: groupName(g), value: items.filter(it => groupOf(it.category) === i).reduce((s, it) => s + value(it), 0) }))
+    .filter(r => r.value > 0)
+    .sort((a, b) => b.value - a.value);
+
+  const active = state.items.filter(i => !isRetired(i));
+  const daily = byGroup(active, it => stats(it).daily || 0);
+  const spent = byGroup(state.items, it => convert(it.price, it.currency, state.currency));
+
+  // Last 12 months, oldest first.
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + k, 1);
+    return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${d.getMonth() + 1}`, value: 0 };
+  });
+  state.items.forEach(it => {
+    const m = months.find(x => x.key === it.date.slice(0, 7));
+    if (m) m.value += convert(it.price, it.currency, state.currency);
+  });
+  const mMax = Math.max(...months.map(m => m.value), 0) || 1;
+  const monthChart = `<div class="cols">${months.map(m => `
+    <div class="col" title="${m.key}: ${money(m.value)}">
+      <span class="col-value">${m.value ? money(m.value) : ''}</span>
+      <span class="col-bar"><i style="height:${m.value ? Math.max(3, (m.value / mMax) * 100).toFixed(1) : 0}%"></i></span>
+      <span class="col-label">${m.label}${lang === 'zh' ? '月' : ''}</span>
+    </div>`).join('')}</div>`;
+
+  body.innerHTML = `
+    ${daily.length ? `<div class="card"><h3>${t('statsByGroup')}</h3>${barList(daily, v => `${money(v)} ${t('perDay')}`)}</div>` : ''}
+    <div class="card"><h3>${t('statsSpentByGroup')}</h3>${barList(spent, v => money(v))}</div>
+    <div class="card stats-wide"><h3>${t('statsByMonth')}</h3>${monthChart}</div>`;
+}
+
+/* ================= list toolbar & backup banner ================= */
+
+$('#listSearch').addEventListener('input', e => { listQuery = e.target.value; renderItems(); });
+$('#listSort').addEventListener('change', e => { listSort = e.target.value; renderItems(); });
+$('#backupBanner').addEventListener('click', e => {
+  const b = e.target.closest('[data-backup]');
+  if (!b) return;
+  if (b.dataset.backup === 'now') $('#exportBtn').click();
+  else { backupSnoozed = true; renderBackupBanner(); }
+});
 
 /* ================= tabs ================= */
 
@@ -1095,6 +1388,7 @@ $$('.tab').forEach(tab => tab.addEventListener('click', () => {
   $$('.tab').forEach(x => { x.classList.toggle('active', x === tab); x.setAttribute('aria-selected', x === tab); });
   $$('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab.dataset.tab}`));
   if (tab.dataset.tab === 'upgrade') renderUpgrade();
+  if (tab.dataset.tab === 'stats') renderStats();
 }));
 
 /* ================= language, currency, backup ================= */
@@ -1110,7 +1404,7 @@ $('#langBtn').addEventListener('click', () => {
 /** Amounts typed in the calculators are in the display currency; convert them when it changes. */
 function convertDrafts(from, to) {
   if (from === to) return;
-  $$('#panel-plan [data-field="price"], #panel-plan [data-field="resale"], #upgradeNewPrice').forEach(input => {
+  $$('#panel-plan [data-field="price"], #panel-plan [data-field="resale"], #upgradeNewPrice, #upgradeRepairQuote').forEach(input => {
     const v = parseFloat(input.value);
     if (Number.isFinite(v)) input.value = Math.round(convert(v, from, to) * 100) / 100;
   });
@@ -1131,6 +1425,8 @@ $('#exportBtn').addEventListener('click', () => {
   a.download = `${t('backupName')}-${todayStr()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setBackupInfo({ lastExport: Date.now() });
+  renderBackupBanner();
   toast(t('toastExported'));
 });
 
@@ -1177,11 +1473,17 @@ function renderAll() {
   renderPlan();
   renderUpgradeSelect();
   renderUpgrade();
+  renderStats();
 }
 
 renderAll();
 refreshRates();
 setInterval(refreshRates, RATE_MAX_AGE);
+
+// Installable app + works offline (see sw.js).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => { /* the site still works without it */ });
+}
 
 // Days change at midnight and rates go stale: refresh when the page comes back into view.
 let lastDay = todayStr();
