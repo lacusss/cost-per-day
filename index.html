@@ -6,7 +6,7 @@
 <title>日均成本 · Cost per Day</title>
 <meta name="description" content="记录买过的东西，自动算出每天的使用成本。Track what you buy and see what it costs you per day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="hero">
@@ -50,11 +50,9 @@
           <label><span data-i18n="fieldThing">东西</span>
             <div class="name-row">
               <input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingA" placeholder="比如：新手机">
-              <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
             </div>
           </label>
           <label class="btn small ghost photo-btn"><span data-i18n="uploadPhoto">上传照片</span><input type="file" class="photo-input" accept="image/*" hidden></label>
-          <div class="lookup-results"></div>
           <div class="lookup-pick"></div>
         </div>
         <label><span data-cur-label="fieldPrice">价格</span><input type="number" inputmode="decimal" min="0" step="any" data-field="price" placeholder="0" autocomplete="off"></label>
@@ -73,11 +71,9 @@
           <label><span data-i18n="fieldThing">东西</span>
             <div class="name-row">
               <input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingB" placeholder="比如：便宜一点的手机">
-              <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
             </div>
           </label>
           <label class="btn small ghost photo-btn"><span data-i18n="uploadPhoto">上传照片</span><input type="file" class="photo-input" accept="image/*" hidden></label>
-          <div class="lookup-results"></div>
           <div class="lookup-pick"></div>
         </div>
         <label><span data-cur-label="fieldPrice">价格</span><input type="number" inputmode="decimal" min="0" step="any" data-field="price" placeholder="0" autocomplete="off"></label>
@@ -144,12 +140,10 @@
       <label><span data-i18n="fName">名称</span>
         <div class="name-row">
           <input type="text" name="itemName" required autocomplete="off" data-i18n-ph="phName" placeholder="比如：iPhone、耳机、跑鞋">
-          <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
         </div>
       </label>
-      <p class="hint" data-i18n="lookupHint">输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）。价格请自己填。</p>
+      <p class="hint" data-i18n="photoHint">可以上传一张这样东西的照片（可不填），照片只存在你的浏览器里。</p>
       <label class="btn small ghost photo-btn"><span data-i18n="uploadPhoto">上传照片</span><input type="file" class="photo-input" accept="image/*" hidden></label>
-          <div class="lookup-results"></div>
       <div class="lookup-pick"></div>
     </div>
     <div class="row">
@@ -180,6 +174,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
