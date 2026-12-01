@@ -1,24 +1,342 @@
 'use strict';
 
+/* ================= language ================= */
+
+const LANG_KEY = 'cost-per-day.lang';
+
+const I18N = {
+  zh: {
+    htmlLang: 'zh-CN',
+    locale: 'zh-CN',
+    title: '日均成本 · 每样东西每天花你多少钱',
+    eyebrow: '日均成本',
+    h1: '这样东西，每天花你多少钱？',
+    lead: '记下买的东西和价格，用得越久，每天的成本越低。买之前先算一笔账，用久了帮你判断该换还是该留。',
+    tabItems: '我的物品',
+    tabPlan: '买前算账',
+    tabUpgrade: '该换吗',
+    addItem: '+ 添加物品',
+    compareToggle: '和另一个选择对比',
+    optionA: '选择 A',
+    optionB: '选择 B',
+    fieldThing: '东西',
+    phThingA: '比如：新手机',
+    phThingB: '比如：便宜一点的手机',
+    fieldPrice: '价格（{cur}）',
+    fieldDuration: '打算用多久',
+    unitYears: '年',
+    fieldResalePlan: '到时候大概能卖多少（{cur}，可不填）',
+    pickItem: '选一样你现在用的东西',
+    satLabel: '现在好不好用',
+    sat5: '很好用，没毛病',
+    sat4: '挺好，偶尔小问题',
+    sat3: '一般，能用',
+    sat2: '经常卡/坏，有点烦',
+    sat1: '很难用，影响生活',
+    repairsSoFar: '至今修理花了多少（{cur}，可不填）',
+    newPrice: '想换的新东西价格（{cur}，可不填）',
+    newYears: '新东西打算用几年',
+    showIn: '显示货币',
+    export: '导出备份',
+    import: '导入备份',
+    footNote: '数据只保存在这台设备的浏览器里，不会上传到任何地方。换设备或清理浏览器前，记得先“导出备份”。',
+    addTitle: '添加物品',
+    editTitle: '编辑物品',
+    fName: '名称',
+    phName: '比如：iPhone、耳机、跑鞋',
+    fCategory: '类别',
+    fDate: '购买日期',
+    fPrice: '价格',
+    fCurrency: '货币',
+    fYears: '预计用几年',
+    fMore: '更多（可不填）',
+    fResale: '现在大概能卖多少',
+    fRepairs: '修理花了多少',
+    fNote: '备注',
+    phNote: '比如：黑五买的',
+    delete: '删除',
+    cancel: '取消',
+    save: '保存',
+
+    curUSD: '$ 美元', curCNY: '¥ 人民币', curEUR: '€ 欧元',
+    catPhone: '手机', catLaptop: '电脑', catAudio: '耳机 / 音响', catShoes: '鞋', catClothes: '衣服 / 包',
+    catGame: '游戏 / 数码', catAppliance: '家电', catFurniture: '家具', catInstrument: '乐器',
+    catCamera: '相机', catVehicle: '车 / 出行', catOther: '其他',
+
+    statCount: '样东西',
+    statTotal: '一共花了',
+    statDaily: '它们每天花你',
+    perDay: '/ 天',
+    emptyTitle: '还没有记录',
+    emptyText: '把最近买的比较贵的东西加进来，看看它每天花你多少钱。',
+    emptyBtn: '+ 添加第一样东西',
+    edit: '编辑',
+    boughtOn: '{date} 买入',
+    notStarted: '还没开始用',
+    overLife: '超期服役中',
+    lifeUsed: '已用 {pct}% 寿命',
+    usedLine: '已用 {days} 天 · 预计 {years} 年',
+    atEnd: '用满预计寿命时：{v} / 天',
+    progressTitle: '已用 {days} 天 / 预计 {total} 天',
+    msGreat: '每天只要 {v}，已经非常划算了 🎉',
+    msNext: '再用 {time}，每天就降到 {v} 以下',
+    planEmpty: '填上价格和使用年数，马上算出每天多少钱',
+    planPerMonthYear: '约 {m} / 月 · {y} / 年',
+    planResale: '卖掉能拿回 {r}，实际花 {n}',
+    verdictSame: '两个选择每天花的钱差不多（约 {v}），按喜欢的选就好。',
+    verdictPricier: '虽然买的时候更贵，',
+    verdict: '{pre}「{cheap}」每天更省 {diff}，一年能省 {year}。前提是「{cheap}」真能用满 {years} 年。',
+    upgradeNone: '（先在「我的物品」里添加东西）',
+    advNotStarted: '还没开始用，先用起来再说',
+    advChange: '可以考虑换了',
+    advKeep: '建议继续用',
+    advThink: '可以再观察一阵',
+    rUsed: '已经用了 {time}，是预计寿命的 {pct}%，现在每天约 {v}。',
+    rCheaperLater: '用满 {years} 年的话，每天会降到 {v}。现在换掉，等于这部分“便宜的日子”没享受到。',
+    rOver: '已经超过预计寿命，每多用一天，日均成本都在继续下降。',
+    rLikeIt: '你觉得它还很好用，这是继续用最好的理由。',
+    rDislike: '你觉得它不太好用了，体验差也是实实在在的成本。',
+    rRepairsHigh: '修理已经花了买价的 {pct}%，再坏的话不一定值得修。',
+    rRepairsLow: '修理花了 {v}，还不算多。',
+    rNew: '换新的话：{credit}新东西用 {years} 年，每天新增约 {v} 的开销。',
+    rNewCredit: '卖掉旧的抵 {v} 后，',
+    rSunk: '旧的已经花掉的钱，换不换都回不来；所以真正要想的是：每天多花这些钱，换来的体验值不值。',
+    toastSaved: '已保存',
+    toastAdded: '已添加「{name}」',
+    toastDeleted: '已删除',
+    toastExported: '备份已下载',
+    toastImported: '导入成功',
+    confirmDelete: '确定删除「{name}」吗？删除后不能恢复。',
+    confirmImport: '备份里有 {n} 样东西{skip}。导入会替换现在的 {cur} 样，确定吗？',
+    importSkip: '（有 {n} 条记录格式不对，会跳过）',
+    importBad: '这个文件不是有效的备份，没有导入。',
+    saveFailed: '保存失败：浏览器存储空间不足或被禁用。请先“导出备份”，以免数据丢失。',
+    backupName: '日均成本备份',
+    rateLive: '汇率：1 USD = {cny} CNY = {eur} EUR（{date} 更新）',
+    rateOffline: '汇率：1 USD ≈ {cny} CNY ≈ {eur} EUR（暂时连不上汇率服务，用的是估算值）',
+    approx: '≈ {v}',
+    days: n => `${n} 天`,
+    months: n => `${n} 个月`,
+    years: n => `${n} 年`,
+  },
+  en: {
+    htmlLang: 'en',
+    locale: 'en-US',
+    title: 'Cost per Day · What your things really cost',
+    eyebrow: 'Cost per Day',
+    h1: 'What does it cost you per day?',
+    lead: 'Log what you buy and what you paid. The longer you use it, the less it costs per day. Check the math before you buy, and get a hint on when to replace it.',
+    tabItems: 'My Items',
+    tabPlan: 'Before You Buy',
+    tabUpgrade: 'Replace It?',
+    addItem: '+ Add item',
+    compareToggle: 'Compare with another option',
+    optionA: 'Option A',
+    optionB: 'Option B',
+    fieldThing: 'Item',
+    phThingA: 'e.g. new phone',
+    phThingB: 'e.g. cheaper phone',
+    fieldPrice: 'Price ({cur})',
+    fieldDuration: 'How long will you use it',
+    unitYears: 'years',
+    fieldResalePlan: 'Resale value at the end ({cur}, optional)',
+    pickItem: 'Pick something you use now',
+    satLabel: 'How well does it work',
+    sat5: 'Great, no issues',
+    sat4: 'Good, minor hiccups',
+    sat3: 'OK, it works',
+    sat2: 'Often slow or broken',
+    sat1: 'Barely usable',
+    repairsSoFar: 'Repair costs so far ({cur}, optional)',
+    newPrice: 'Price of the replacement ({cur}, optional)',
+    newYears: 'Years you’d use the new one',
+    showIn: 'Show in',
+    export: 'Export backup',
+    import: 'Import backup',
+    footNote: 'Your data stays in this browser on this device and is never uploaded. Export a backup before switching devices or clearing your browser.',
+    addTitle: 'Add item',
+    editTitle: 'Edit item',
+    fName: 'Name',
+    phName: 'e.g. iPhone, headphones, sneakers',
+    fCategory: 'Category',
+    fDate: 'Bought on',
+    fPrice: 'Price',
+    fCurrency: 'Currency',
+    fYears: 'Expected years of use',
+    fMore: 'More (optional)',
+    fResale: 'Resale value now',
+    fRepairs: 'Spent on repairs',
+    fNote: 'Note',
+    phNote: 'e.g. Black Friday deal',
+    delete: 'Delete',
+    cancel: 'Cancel',
+    save: 'Save',
+
+    curUSD: '$ USD', curCNY: '¥ CNY', curEUR: '€ EUR',
+    catPhone: 'Phone', catLaptop: 'Computer', catAudio: 'Audio', catShoes: 'Shoes', catClothes: 'Clothes & bags',
+    catGame: 'Gaming & gadgets', catAppliance: 'Appliance', catFurniture: 'Furniture', catInstrument: 'Instrument',
+    catCamera: 'Camera', catVehicle: 'Vehicle', catOther: 'Other',
+
+    statCount: 'items',
+    statTotal: 'spent in total',
+    statDaily: 'per day, all together',
+    perDay: '/ day',
+    emptyTitle: 'Nothing here yet',
+    emptyText: 'Add something you bought recently and see what it costs you each day.',
+    emptyBtn: '+ Add your first item',
+    edit: 'Edit',
+    boughtOn: 'bought {date}',
+    notStarted: 'Not in use yet',
+    overLife: 'Past expected life',
+    lifeUsed: '{pct}% of expected life',
+    usedLine: 'Used {days} days · expected {years} yrs',
+    atEnd: 'At end of expected life: {v} / day',
+    progressTitle: '{days} of {total} expected days',
+    msGreat: 'Only {v} a day — that’s a great deal 🎉',
+    msNext: 'In {time}, it drops below {v} a day',
+    planEmpty: 'Enter a price and how many years you’ll use it',
+    planPerMonthYear: 'about {m} / month · {y} / year',
+    planResale: 'Sell it for {r} later, so it really costs {n}',
+    verdictSame: 'Both cost about the same per day ({v}). Pick the one you like.',
+    verdictPricier: 'It costs more up front, but ',
+    verdict: '{pre}“{cheap}” saves you {diff} a day, or {year} a year — if it really lasts {years} years.',
+    upgradeNone: '(Add something under “My Items” first)',
+    advNotStarted: 'Not in use yet — start using it first',
+    advChange: 'Time to think about replacing it',
+    advKeep: 'Keep using it',
+    advThink: 'Give it a bit more time',
+    rUsed: 'You’ve used it for {time}, {pct}% of its expected life. Right now it costs about {v} a day.',
+    rCheaperLater: 'If it lasts the full {years} years, that drops to {v} a day. Keeping it longer lowers the average daily cost.',
+    rOver: 'It’s past its expected life, so every extra day lowers the daily cost even more.',
+    rLikeIt: 'You say it still works well — the best reason to keep it.',
+    rDislike: 'You say it’s frustrating to use. A bad experience is a real cost too.',
+    rRepairsHigh: 'Repairs already add up to {pct}% of the price. Another repair may not be worth it.',
+    rRepairsLow: 'You’ve spent {v} on repairs — not much.',
+    rNew: 'If you replace it: {credit}a new one used for {years} years adds about {v} a day.',
+    rNewCredit: 'after selling the old one for {v}, ',
+    rSunk: 'What you already spent on the old one is gone either way. The real question: is the better experience worth that extra daily cost?',
+    toastSaved: 'Saved',
+    toastAdded: 'Added “{name}”',
+    toastDeleted: 'Deleted',
+    toastExported: 'Backup downloaded',
+    toastImported: 'Import complete',
+    confirmDelete: 'Delete “{name}”? This can’t be undone.',
+    confirmImport: 'The backup has {n} items{skip}. Importing replaces your current {cur} items. Continue?',
+    importSkip: ' ({n} malformed records will be skipped)',
+    importBad: 'That file isn’t a valid backup. Nothing was imported.',
+    saveFailed: 'Couldn’t save: browser storage is full or disabled. Export a backup so you don’t lose data.',
+    backupName: 'cost-per-day-backup',
+    rateLive: 'Rates: 1 USD = {cny} CNY = {eur} EUR (updated {date})',
+    rateOffline: 'Rates: 1 USD ≈ {cny} CNY ≈ {eur} EUR (rate service unreachable, using estimates)',
+    approx: '≈ {v}',
+    days: n => `${n} ${n === 1 ? 'day' : 'days'}`,
+    months: n => `${n} ${n === 1 ? 'month' : 'months'}`,
+    years: n => `${n} years`,
+  },
+};
+
+let lang = (() => {
+  const saved = localStorage.getItem(LANG_KEY);
+  if (saved === 'zh' || saved === 'en') return saved;
+  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+})();
+
+function t(key, vars = {}) {
+  const s = I18N[lang][key] ?? I18N.zh[key] ?? key;
+  return String(s).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
+
+/* ================= currency & rates ================= */
+
+const RATE_KEY = 'cost-per-day.rates';
+const CURRENCIES = { USD: '$', CNY: '¥', EUR: '€' };
+const FALLBACK_RATES = { USD: 1, CNY: 7.1, EUR: 0.86 };
+const RATE_MAX_AGE = 6 * 3600 * 1000;
+
+let rates = { ...FALLBACK_RATES };
+let rateInfo = { live: false, date: '' };
+
+(function loadCachedRates() {
+  try {
+    const c = JSON.parse(localStorage.getItem(RATE_KEY));
+    if (c && c.rates && c.rates.CNY > 0 && c.rates.EUR > 0) {
+      rates = { USD: 1, CNY: c.rates.CNY, EUR: c.rates.EUR };
+      rateInfo = { live: true, date: c.date || '', fetchedAt: c.fetchedAt || 0 };
+    }
+  } catch (e) { /* use fallback */ }
+})();
+
+async function fetchJSON(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const RATE_SOURCES = [
+  async () => {
+    const d = await fetchJSON('https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY,EUR');
+    return { CNY: d.rates.CNY, EUR: d.rates.EUR, date: d.date };
+  },
+  async () => {
+    const d = await fetchJSON('https://open.er-api.com/v6/latest/USD');
+    return { CNY: d.rates.CNY, EUR: d.rates.EUR, date: new Date(d.time_last_update_unix * 1000).toISOString().slice(0, 10) };
+  },
+];
+
+async function refreshRates() {
+  if (rateInfo.live && Date.now() - (rateInfo.fetchedAt || 0) < RATE_MAX_AGE) return;
+  for (const source of RATE_SOURCES) {
+    try {
+      const r = await source();
+      if (!(r.CNY > 0 && r.EUR > 0)) continue;
+      rates = { USD: 1, CNY: r.CNY, EUR: r.EUR };
+      rateInfo = { live: true, date: r.date, fetchedAt: Date.now() };
+      localStorage.setItem(RATE_KEY, JSON.stringify({ rates, date: r.date, fetchedAt: rateInfo.fetchedAt }));
+      renderAll();
+      return;
+    } catch (e) { /* try the next source */ }
+  }
+}
+
+function convert(v, from, to) {
+  if (from === to) return v;
+  return v / rates[from] * rates[to];
+}
+
 /* ================= data ================= */
 
 const STORE_KEY = 'cost-per-day.v1';
 
 const CATEGORIES = [
-  { id: 'phone', label: '手机', emoji: '📱', years: 3 },
-  { id: 'laptop', label: '电脑', emoji: '💻', years: 4 },
-  { id: 'audio', label: '耳机 / 音响', emoji: '🎧', years: 2 },
-  { id: 'shoes', label: '鞋', emoji: '👟', years: 1 },
-  { id: 'clothes', label: '衣服 / 包', emoji: '👕', years: 2 },
-  { id: 'game', label: '游戏 / 数码', emoji: '🎮', years: 4 },
-  { id: 'appliance', label: '家电', emoji: '🔌', years: 6 },
-  { id: 'furniture', label: '家具', emoji: '🛋️', years: 8 },
-  { id: 'instrument', label: '乐器', emoji: '🎸', years: 8 },
-  { id: 'camera', label: '相机', emoji: '📷', years: 5 },
-  { id: 'vehicle', label: '车 / 出行', emoji: '🚗', years: 8 },
-  { id: 'other', label: '其他', emoji: '📦', years: 3 },
+  { id: 'phone', key: 'catPhone', emoji: '📱', years: 3 },
+  { id: 'laptop', key: 'catLaptop', emoji: '💻', years: 4 },
+  { id: 'audio', key: 'catAudio', emoji: '🎧', years: 2 },
+  { id: 'shoes', key: 'catShoes', emoji: '👟', years: 1 },
+  { id: 'clothes', key: 'catClothes', emoji: '👕', years: 2 },
+  { id: 'game', key: 'catGame', emoji: '🎮', years: 4 },
+  { id: 'appliance', key: 'catAppliance', emoji: '🔌', years: 6 },
+  { id: 'furniture', key: 'catFurniture', emoji: '🛋️', years: 8 },
+  { id: 'instrument', key: 'catInstrument', emoji: '🎸', years: 8 },
+  { id: 'camera', key: 'catCamera', emoji: '📷', years: 5 },
+  { id: 'vehicle', key: 'catVehicle', emoji: '🚗', years: 8 },
+  { id: 'other', key: 'catOther', emoji: '📦', years: 3 },
 ];
 const catById = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+
+/** Older saves used '$' / '¥' symbols. */
+function normCur(c, fallback = 'USD') {
+  if (c in CURRENCIES) return c;
+  if (c === '$') return 'USD';
+  if (c === '¥') return 'CNY';
+  if (c === '€') return 'EUR';
+  return fallback;
+}
 
 let state = load();
 
@@ -26,10 +344,11 @@ function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY));
     if (raw && Array.isArray(raw.items)) {
-      return { items: sanitizeItems(raw.items), currency: raw.currency === '¥' ? '¥' : '$' };
+      const currency = normCur(raw.currency);
+      return { items: sanitizeItems(raw.items, currency), currency };
     }
-  } catch (e) { /* ignore and start fresh */ }
-  return { items: [], currency: '$' };
+  } catch (e) { /* start fresh */ }
+  return { items: [], currency: lang === 'zh' ? 'CNY' : 'USD' };
 }
 
 function save() {
@@ -37,9 +356,14 @@ function save() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
     return true;
   } catch (e) {
-    alert('保存失败：浏览器存储空间不足或被禁用。请先“导出备份”，以免数据丢失。');
+    alert(t('saveFailed'));
     return false;
   }
+}
+
+function num(v, fallback = 0) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
 function isRealDate(s) {
@@ -49,28 +373,14 @@ function isRealDate(s) {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-/** Cleans a list of items; gives any duplicate id a fresh one. */
-function sanitizeItems(list) {
-  const seen = new Set();
-  return list.map(sanitizeItem).filter(Boolean).map(it => {
-    if (seen.has(it.id)) it.id = uid();
-    seen.add(it.id);
-    return it;
-  });
-}
-
-function num(v, fallback = 0) {
-  const n = parseFloat(v);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
-}
-
-function sanitizeItem(it) {
+function sanitizeItem(it, defaultCur) {
   if (!it || typeof it !== 'object' || typeof it.name !== 'string' || !it.name.trim() || !isRealDate(it.date)) return null;
   return {
     id: String(it.id || uid()),
-    name: String(it.name).slice(0, 80),
+    name: it.name.trim().slice(0, 80),
     category: catById(it.category).id,
     price: num(it.price),
+    currency: normCur(it.currency, defaultCur),
     date: it.date,
     years: Math.max(0.1, num(it.years, 3)),
     resale: num(it.resale),
@@ -78,6 +388,16 @@ function sanitizeItem(it) {
     satisfaction: [1, 2, 3, 4, 5].includes(+it.satisfaction) ? +it.satisfaction : 3,
     note: String(it.note || '').slice(0, 120),
   };
+}
+
+/** Cleans a list of items; gives any duplicate id a fresh one. */
+function sanitizeItems(list, defaultCur) {
+  const seen = new Set();
+  return list.map(it => sanitizeItem(it, defaultCur)).filter(Boolean).map(it => {
+    if (seen.has(it.id)) it.id = uid();
+    seen.add(it.id);
+    return it;
+  });
 }
 
 function uid() {
@@ -100,20 +420,16 @@ function parseDate(s) {
 
 /** Days in use, counting the purchase day as day 1. 0 if bought in the future. */
 function daysUsed(item) {
-  const t = new Date();
-  const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const n = new Date();
+  const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
   const diff = Math.round((today - parseDate(item.date)) / DAY);
   return diff < 0 ? 0 : diff + 1;
 }
 
-/** What the item has really cost: price + repairs − what it could be sold for now. */
-function netCost(item) {
-  return Math.max(0, item.price + item.repairs - item.resale);
-}
-
+/** All money values in the display currency. */
 function stats(item) {
   const days = daysUsed(item);
-  const net = netCost(item);
+  const net = convert(Math.max(0, item.price + item.repairs - item.resale), item.currency, state.currency);
   const expectedDays = Math.max(1, Math.round(item.years * 365));
   return {
     days,
@@ -127,37 +443,67 @@ function stats(item) {
 
 /* ================= formatting ================= */
 
-function money(v) {
-  const c = state.currency;
+function money(v, cur = state.currency) {
   if (v == null || !Number.isFinite(v)) return '—';
-  const abs = Math.abs(v);
-  const digits = abs >= 1000 ? 0 : 2;
-  return c + v.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const digits = Math.abs(v) >= 1000 ? 0 : 2;
+  return CURRENCIES[cur] + v.toLocaleString(I18N[lang].locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function plural(days) {
-  if (days >= 730) return `${(days / 365).toFixed(1)} 年`;
-  if (days >= 60) return `${Math.round(days / 30.44)} 个月`;
-  return `${days} 天`;
+function duration(days) {
+  const L = I18N[lang];
+  if (days >= 730) return L.years((days / 365).toFixed(1));
+  if (days >= 60) return L.months(Math.round(days / 30.44));
+  return L.days(days);
 }
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-/* ================= items tab ================= */
-
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 
-function nextMilestone(item, s) {
+/* ================= static text ================= */
+
+function applyStaticText() {
+  document.documentElement.lang = I18N[lang].htmlLang;
+  document.title = t('title');
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-cur-label]').forEach(el => { el.textContent = t(el.dataset.curLabel, { cur: CURRENCIES[state.currency] }); });
+  $('#langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('#langBtn').setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
+
+  const curOptions = Object.keys(CURRENCIES).map(c => `<option value="${c}">${t('cur' + c)}</option>`).join('');
+  $('#currency').innerHTML = curOptions;
+  $('#currency').value = state.currency;
+  const itemCur = $('#itemCurrencySelect');
+  const keep = itemCur.value;
+  itemCur.innerHTML = curOptions;
+  itemCur.value = keep || state.currency;
+
+  const catSel = $('#categorySelect');
+  const keepCat = catSel.value;
+  catSel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${t(c.key)}</option>`).join('');
+  if (keepCat) catSel.value = keepCat;
+  $('#dialogTitle').textContent = t(editingId ? 'editTitle' : 'addTitle');
+}
+
+function renderRateNote() {
+  const vars = { cny: rates.CNY.toFixed(2), eur: rates.EUR.toFixed(3), date: rateInfo.date };
+  $('#rateNote').textContent = t(rateInfo.live ? 'rateLive' : 'rateOffline', vars);
+}
+
+/* ================= items tab ================= */
+
+function nextMilestone(s) {
   if (s.daily == null || s.net === 0) return '';
-  const steps = [100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
-  const target = steps.find(t => t < s.daily - 1e-9);
-  if (target == null) return `每天只要 ${money(s.daily)}，已经非常划算了 🎉`;
+  const steps = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+  const target = steps.find(x => x < s.daily - 1e-9);
+  if (target == null) return t('msGreat', { v: money(s.daily) });
   const needDays = Math.ceil(s.net / target) - s.days;
   if (needDays <= 0) return '';
-  return `再用 ${plural(needDays)}，每天就降到 ${money(target)} 以下`;
+  return t('msNext', { time: duration(needDays), v: money(target) });
 }
 
 function renderItems() {
@@ -166,9 +512,9 @@ function renderItems() {
     list.innerHTML = `
       <div class="empty card">
         <div class="big">🧾</div>
-        <h3>还没有记录</h3>
-        <p>把最近买的比较贵的东西加进来，看看它每天花你多少钱。</p>
-        <button class="btn primary" data-action="add">+ 添加第一样东西</button>
+        <h3>${t('emptyTitle')}</h3>
+        <p>${t('emptyText')}</p>
+        <button class="btn primary" data-action="add">${t('emptyBtn')}</button>
       </div>`;
     return;
   }
@@ -180,31 +526,33 @@ function renderItems() {
     const pct = Math.min(100, Math.round(s.progress * 100));
     const over = s.progress >= 1;
     const badge = s.days === 0
-      ? '<span class="badge accent">还没开始用</span>'
+      ? `<span class="badge accent">${t('notStarted')}</span>`
       : over
-        ? '<span class="badge amber">超期服役中</span>'
-        : `<span class="badge teal">已用 ${pct}% 寿命</span>`;
-    const milestone = nextMilestone(item, s);
+        ? `<span class="badge amber">${t('overLife')}</span>`
+        : `<span class="badge teal">${t('lifeUsed', { pct })}</span>`;
+    const milestone = nextMilestone(s);
+    const priceText = money(item.price, item.currency)
+      + (item.currency !== state.currency ? ` (${t('approx', { v: money(convert(item.price, item.currency, state.currency)) })})` : '');
     return `
       <article class="card item">
         <div class="item-top">
           <div class="item-emoji">${cat.emoji}</div>
           <div>
             <div class="item-name">${esc(item.name)}</div>
-            <div class="item-meta">${money(item.price)} · ${item.date} 买入</div>
+            <div class="item-meta">${priceText} · ${t('boughtOn', { date: item.date })}</div>
           </div>
-          <button class="btn ghost small item-edit" data-action="edit" data-id="${esc(item.id)}">编辑</button>
+          <button class="btn ghost small item-edit" data-action="edit" data-id="${esc(item.id)}">${t('edit')}</button>
         </div>
         <div class="daily">
-          <b>${s.days === 0 ? '—' : money(s.daily)}</b><span>/ 天</span>
+          <b>${s.days === 0 ? '—' : money(s.daily)}</b><span>${t('perDay')}</span>
         </div>
-        <div class="progress ${over ? 'over' : ''}" title="已用 ${s.days} 天 / 预计 ${s.expectedDays} 天"><i style="width:${pct}%"></i></div>
+        <div class="progress ${over ? 'over' : ''}" title="${esc(t('progressTitle', { days: s.days, total: s.expectedDays }))}"><i style="width:${pct}%"></i></div>
         <div class="item-foot">
-          <span>已用 ${s.days} 天 · 预计 ${item.years} 年</span>
+          <span>${t('usedLine', { days: s.days, years: item.years })}</span>
           ${badge}
         </div>
         <div class="item-foot">
-          <span>用满预计寿命时：${money(s.dailyAtEnd)} / 天</span>
+          <span>${t('atEnd', { v: money(s.dailyAtEnd) })}</span>
         </div>
         ${milestone ? `<div class="milestone">${milestone}</div>` : ''}
       </article>`;
@@ -213,12 +561,12 @@ function renderItems() {
 
 function renderHeroStats() {
   const items = state.items;
-  const total = items.reduce((sum, it) => sum + it.price, 0);
+  const total = items.reduce((sum, it) => sum + convert(it.price, it.currency, state.currency), 0);
   const dailyTotal = items.reduce((sum, it) => sum + (stats(it).daily || 0), 0);
   $('#heroStats').innerHTML = `
-    <div class="stat"><b>${items.length}</b><span>样东西</span></div>
-    <div class="stat"><b>${money(total)}</b><span>一共花了</span></div>
-    <div class="stat"><b>${money(dailyTotal)}</b><span>它们每天花你</span></div>`;
+    <div class="stat"><b>${items.length}</b><span>${t('statCount')}</span></div>
+    <div class="stat"><b>${money(total)}</b><span>${t('statTotal')}</span></div>
+    <div class="stat"><b>${money(dailyTotal)}</b><span>${t('statDaily')}</span></div>`;
 }
 
 /* ================= dialog ================= */
@@ -228,26 +576,25 @@ const form = $('#itemForm');
 let editingId = null;
 let yearsTouched = false;
 
-$('#categorySelect').innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${c.label}</option>`).join('');
-
 function openDialog(item) {
   editingId = item ? item.id : null;
   yearsTouched = !!item;
-  $('#dialogTitle').textContent = item ? '编辑物品' : '添加物品';
-  $('#deleteItemBtn').hidden = !item;
   form.reset();
+  applyStaticText();
+  $('#deleteItemBtn').hidden = !item;
   const f = form.elements;
-  f.name.value = item ? item.name : '';
+  f.itemName.value = item ? item.name : '';
   f.category.value = item ? item.category : 'phone';
   f.price.value = item ? item.price : '';
+  f.itemCurrency.value = item ? item.currency : state.currency;
   f.date.value = item ? item.date : todayStr();
   f.years.value = item ? item.years : catById(f.category.value).years;
   f.resale.value = item && item.resale ? item.resale : '';
   f.repairs.value = item && item.repairs ? item.repairs : '';
-  f.note.value = item ? item.note : '';
+  f.itemNote.value = item ? item.note : '';
   form.querySelector('details').open = !!(item && (item.resale || item.repairs || item.note));
   dialog.showModal();
-  if (!item) f.name.focus();
+  if (!item) f.itemName.focus();
 }
 
 form.elements.category.addEventListener('change', () => {
@@ -262,34 +609,36 @@ form.addEventListener('submit', e => {
   const item = sanitizeItem({
     ...(existing || {}),
     id: editingId || uid(),
-    name: f.name.value.trim(),
+    name: f.itemName.value,
     category: f.category.value,
     price: f.price.value,
+    currency: f.itemCurrency.value,
     date: f.date.value,
     years: f.years.value,
     resale: f.resale.value,
     repairs: f.repairs.value,
-    note: f.note.value.trim(),
-  });
+    note: f.itemNote.value.trim(),
+  }, state.currency);
   if (!item) return;
   if (existing) Object.assign(existing, item);
   else state.items.push(item);
   save();
   dialog.close();
   renderAll();
-  toast(existing ? '已保存' : `已添加「${item.name}」`);
+  toast(existing ? t('toastSaved') : t('toastAdded', { name: item.name }));
 });
 
 $('#cancelBtn').addEventListener('click', () => dialog.close());
 $('#deleteItemBtn').addEventListener('click', () => {
   const item = state.items.find(i => i.id === editingId);
-  if (!item || !confirm(`确定删除「${item.name}」吗？删除后不能恢复。`)) return;
+  if (!item || !confirm(t('confirmDelete', { name: item.name }))) return;
   state.items = state.items.filter(i => i.id !== editingId);
   save();
   dialog.close();
   renderAll();
-  toast('已删除');
+  toast(t('toastDeleted'));
 });
+dialog.addEventListener('close', () => { editingId = null; });
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
@@ -299,7 +648,7 @@ document.addEventListener('click', e => {
 });
 $('#addItemBtn').addEventListener('click', () => openDialog(null));
 
-/* ================= plan tab ================= */
+/* ================= plan tab (amounts in display currency) ================= */
 
 function readPlan(card) {
   const get = f => card.querySelector(`[data-field="${f}"]`).value;
@@ -307,45 +656,43 @@ function readPlan(card) {
   const years = num(get('years'));
   const resale = Math.min(num(get('resale')), price);
   if (!price || !years) return null;
-  const days = years * 365;
-  const daily = (price - resale) / days;
-  return { name: get('name').trim(), price, years, resale, daily };
+  return { name: get('name').trim(), price, years, resale, daily: (price - resale) / (years * 365) };
 }
 
 function renderPlan() {
   const compare = $('#compareToggle').checked;
-  const cardB = $('[data-plan="b"]');
-  cardB.hidden = !compare;
+  $('[data-plan="b"]').hidden = !compare;
 
   const results = {};
   $$('.plan-card').forEach(card => {
-    const key = card.dataset.plan;
     const box = card.querySelector('[data-result]');
     const r = readPlan(card);
-    results[key] = r;
+    results[card.dataset.plan] = r;
     if (!r) {
       box.className = 'plan-result placeholder';
-      box.innerHTML = '填上价格和使用年数，马上算出每天多少钱';
+      box.textContent = t('planEmpty');
       return;
     }
     box.className = 'plan-result';
     box.innerHTML = `
-      <div class="big">${money(r.daily)} <small style="font-size:15px;font-weight:600">/ 天</small></div>
-      <div class="sub">约 ${money(r.daily * 30.44)} / 月 · ${money(r.daily * 365)} / 年</div>
-      ${r.resale ? `<div class="sub">卖掉能拿回 ${money(r.resale)}，实际花 ${money(r.price - r.resale)}</div>` : ''}`;
+      <div class="big">${money(r.daily)} <small style="font-size:15px;font-weight:600">${t('perDay')}</small></div>
+      <div class="sub">${t('planPerMonthYear', { m: money(r.daily * 30.44), y: money(r.daily * 365) })}</div>
+      ${r.resale ? `<div class="sub">${t('planResale', { r: money(r.resale), n: money(r.price - r.resale) })}</div>` : ''}`;
   });
 
   const verdict = $('#compareVerdict');
   const a = results.a, b = results.b;
   if (compare && a && b) {
-    const nameA = a.name || '选择 A', nameB = b.name || '选择 B';
+    const nameA = a.name || t('optionA'), nameB = b.name || t('optionB');
     if (Math.abs(a.daily - b.daily) < 0.005) {
-      verdict.textContent = `两个选择每天花的钱差不多（约 ${money(a.daily)}），按喜欢的选就好。`;
+      verdict.textContent = t('verdictSame', { v: money(a.daily) });
     } else {
-      const [cheap, dear, cheapName, dearName] = a.daily < b.daily ? [a, b, nameA, nameB] : [b, a, nameB, nameA];
+      const [cheap, dear, cheapName] = a.daily < b.daily ? [a, b, nameA] : [b, a, nameB];
       const diff = dear.daily - cheap.daily;
-      const priceNote = cheap.price > dear.price ? '虽然买的时候更贵，' : '';
-      verdict.textContent = `${priceNote}「${cheapName}」每天更省 ${money(diff)}，一年能省 ${money(diff * 365)}。前提是「${cheapName}」真能用满 ${cheap.years} 年。`;
+      verdict.textContent = t('verdict', {
+        pre: cheap.price > dear.price ? t('verdictPricier') : '',
+        cheap: cheapName, diff: money(diff), year: money(diff * 365), years: cheap.years,
+      });
     }
     verdict.hidden = false;
   } else {
@@ -358,11 +705,15 @@ $('#compareToggle').addEventListener('change', renderPlan);
 
 /* ================= upgrade tab ================= */
 
+function upgradeItem() {
+  return state.items.find(i => i.id === $('#upgradeItem').value);
+}
+
 function renderUpgradeSelect() {
   const sel = $('#upgradeItem');
   const prev = sel.value;
   if (state.items.length === 0) {
-    sel.innerHTML = '<option value="">（先在「我的物品」里添加东西）</option>';
+    sel.innerHTML = `<option value="">${t('upgradeNone')}</option>`;
     sel.disabled = true;
   } else {
     sel.disabled = false;
@@ -372,8 +723,10 @@ function renderUpgradeSelect() {
   syncUpgradeInputs();
 }
 
+/** Repairs are entered in the item's own currency. */
 function syncUpgradeInputs() {
-  const item = state.items.find(i => i.id === $('#upgradeItem').value);
+  const item = upgradeItem();
+  $('#upgradeRepairsLabel').textContent = t('repairsSoFar', { cur: CURRENCIES[item ? item.currency : state.currency] });
   if (!item) return;
   $('#upgradeSatisfaction').value = String(item.satisfaction);
   $('#upgradeRepairs').value = item.repairs || '';
@@ -381,7 +734,7 @@ function syncUpgradeInputs() {
 
 function renderUpgrade() {
   const out = $('#upgradeResult');
-  const item = state.items.find(i => i.id === $('#upgradeItem').value);
+  const item = upgradeItem();
   if (!item) { out.innerHTML = ''; return; }
 
   const s = stats(item);
@@ -393,52 +746,48 @@ function renderUpgrade() {
 
   let level, title;
   if (s.days === 0) {
-    level = 'keep'; title = '还没开始用，先用起来再说';
+    level = 'keep'; title = t('advNotStarted');
   } else if (sat <= 1 || (sat <= 2 && usage >= 0.5) || (repairRatio >= 0.3 && usage >= 0.6)) {
-    level = 'change'; title = '可以考虑换了';
+    level = 'change'; title = t('advChange');
   } else if (sat >= 4 || (usage < 0.5 && sat >= 3)) {
-    level = 'keep'; title = '建议继续用';
+    level = 'keep'; title = t('advKeep');
   } else {
-    level = 'think'; title = '可以再观察一阵';
+    level = 'think'; title = t('advThink');
   }
 
   const reasons = [];
   if (s.days > 0) {
-    reasons.push(`已经用了 ${plural(s.days)}，是预计寿命的 ${Math.round(usage * 100)}%，现在每天约 ${money(s.daily)}。`);
-    if (usage < 1) {
-      reasons.push(`用满 ${item.years} 年的话，每天会降到 ${money(s.dailyAtEnd)}。现在换掉，等于这部分“便宜的日子”没享受到。`);
-    } else {
-      reasons.push('已经超过预计寿命，每多用一天，日均成本都在继续下降。');
-    }
+    reasons.push(t('rUsed', { time: duration(s.days), pct: Math.round(usage * 100), v: money(s.daily) }));
+    reasons.push(usage < 1 ? t('rCheaperLater', { years: item.years, v: money(s.dailyAtEnd) }) : t('rOver'));
   }
-  if (sat >= 4) reasons.push('你觉得它还很好用，这是继续用最好的理由。');
-  if (sat <= 2) reasons.push('你觉得它不太好用了，体验差也是实实在在的成本。');
-  if (repairRatio >= 0.3) reasons.push(`修理已经花了买价的 ${Math.round(repairRatio * 100)}%，再坏的话不一定值得修。`);
-  else if (item.repairs > 0) reasons.push(`修理花了 ${money(item.repairs)}，还不算多。`);
+  if (sat >= 4) reasons.push(t('rLikeIt'));
+  if (sat <= 2) reasons.push(t('rDislike'));
+  if (repairRatio >= 0.3) reasons.push(t('rRepairsHigh', { pct: Math.round(repairRatio * 100) }));
+  else if (item.repairs > 0) reasons.push(t('rRepairsLow', { v: money(item.repairs, item.currency) }));
 
   if (newPrice > 0) {
-    const credit = Math.min(item.resale, newPrice);
+    const credit = Math.min(convert(item.resale, item.currency, state.currency), newPrice);
     const newDaily = (newPrice - credit) / (newYears * 365);
-    reasons.push(`换新的话：${credit ? `卖掉旧的抵 ${money(credit)} 后，` : ''}新东西用 ${newYears} 年，每天新增约 ${money(newDaily)} 的开销。`);
-    reasons.push('旧的已经花掉的钱，换不换都回不来；所以真正要想的是：每天多花这些钱，换来的体验值不值。');
+    reasons.push(t('rNew', { credit: credit ? t('rNewCredit', { v: money(credit) }) : '', years: newYears, v: money(newDaily) }));
+    reasons.push(t('rSunk'));
   }
 
   out.innerHTML = `
     <div class="advice ${level}">
       <h4>${title}</h4>
-      <ul>${reasons.map(r => `<li>${r}</li>`).join('')}</ul>
+      <ul>${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     </div>`;
 }
 
 $('#upgradeItem').addEventListener('change', () => { syncUpgradeInputs(); renderUpgrade(); });
 $('#upgradeSatisfaction').addEventListener('change', () => {
-  const item = state.items.find(i => i.id === $('#upgradeItem').value);
+  const item = upgradeItem();
   if (item) { item.satisfaction = +$('#upgradeSatisfaction').value; save(); }
   renderUpgrade();
 });
 $('#upgradeRepairs').addEventListener('input', () => {
-  const item = state.items.find(i => i.id === $('#upgradeItem').value);
-  if (item) { item.repairs = num($('#upgradeRepairs').value); save(); renderItems(); }
+  const item = upgradeItem();
+  if (item) { item.repairs = num($('#upgradeRepairs').value); save(); renderItems(); renderHeroStats(); }
   renderUpgrade();
 });
 $('#upgradeNewPrice').addEventListener('input', renderUpgrade);
@@ -447,28 +796,46 @@ $('#upgradeNewYears').addEventListener('input', renderUpgrade);
 /* ================= tabs ================= */
 
 $$('.tab').forEach(tab => tab.addEventListener('click', () => {
-  $$('.tab').forEach(t => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
+  $$('.tab').forEach(x => { x.classList.toggle('active', x === tab); x.setAttribute('aria-selected', x === tab); });
   $$('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab.dataset.tab}`));
   if (tab.dataset.tab === 'upgrade') renderUpgrade();
 }));
 
-/* ================= currency, backup ================= */
+/* ================= language, currency, backup ================= */
 
-$('#currency').value = state.currency;
+$('#langBtn').addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem(LANG_KEY, lang);
+  const old = $('.toast');
+  if (old) old.hidden = true;
+  renderAll();
+});
+
+/** Amounts typed in the calculators are in the display currency; convert them when it changes. */
+function convertDrafts(from, to) {
+  if (from === to) return;
+  $$('#panel-plan [data-field="price"], #panel-plan [data-field="resale"], #upgradeNewPrice').forEach(input => {
+    const v = parseFloat(input.value);
+    if (Number.isFinite(v)) input.value = Math.round(convert(v, from, to) * 100) / 100;
+  });
+}
+
 $('#currency').addEventListener('change', e => {
-  state.currency = e.target.value;
+  const to = e.target.value;
+  convertDrafts(state.currency, to);
+  state.currency = to;
   save();
   renderAll();
 });
 
 $('#exportBtn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ app: 'cost-per-day', version: 1, ...state }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'cost-per-day', version: 2, ...state }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `日均成本备份-${todayStr()}.json`;
+  a.download = `${t('backupName')}-${todayStr()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('备份已下载');
+  toast(t('toastExported'));
 });
 
 $('#importFile').addEventListener('change', async e => {
@@ -478,18 +845,19 @@ $('#importFile').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await file.text());
     if (!data || data.app !== 'cost-per-day' || !Array.isArray(data.items)) throw new Error('bad file');
-    const items = sanitizeItems(data.items);
+    const currency = normCur(data.currency, state.currency);
+    const items = sanitizeItems(data.items, currency);
     const skipped = data.items.length - items.length;
-    const skipNote = skipped ? `（有 ${skipped} 条记录格式不对，会跳过）` : '';
-    if (!confirm(`备份里有 ${items.length} 样东西${skipNote}。导入会替换现在的 ${state.items.length} 样，确定吗？`)) return;
+    const skip = skipped ? t('importSkip', { n: skipped }) : '';
+    if (!confirm(t('confirmImport', { n: items.length, skip, cur: state.items.length }))) return;
     const previous = state;
-    state = { items, currency: data.currency === '¥' ? '¥' : '$' };
+    state = { items, currency };
     if (!save()) { state = previous; return; }
-    $('#currency').value = state.currency;
+    convertDrafts(previous.currency, state.currency);
     renderAll();
-    toast('导入成功');
+    toast(t('toastImported'));
   } catch (err) {
-    alert('这个文件不是有效的备份，没有导入。');
+    alert(t('importBad'));
   }
 });
 
@@ -506,6 +874,8 @@ function toast(msg) {
 }
 
 function renderAll() {
+  applyStaticText();
+  renderRateNote();
   renderHeroStats();
   renderItems();
   renderPlan();
@@ -514,11 +884,15 @@ function renderAll() {
 }
 
 renderAll();
+refreshRates();
+setInterval(refreshRates, RATE_MAX_AGE);
 
-// Days change at midnight: refresh when the page comes back into view on a new day.
+// Days change at midnight and rates go stale: refresh when the page comes back into view.
 let lastDay = todayStr();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && todayStr() !== lastDay) {
+  if (document.visibilityState !== 'visible') return;
+  refreshRates();
+  if (todayStr() !== lastDay) {
     lastDay = todayStr();
     renderAll();
   }
