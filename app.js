@@ -62,7 +62,7 @@ const I18N = {
     lookupHint: '输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）；也可以上传自己拍的照片。价格请自己填。',
     lookupNeedName: '先输入名称再查找',
     lookupBusy: '查找中…',
-    lookupNone: '没找到相关的东西，换个说法试试（比如英文名）。',
+    lookupNone: '数据库里没有「{q}」。直接按你写的名称保存就好，也可以上传一张自己的照片。',
     lookupFail: '查找失败，请检查网络后再试。',
     lookupRemove: '移除',
     uploadPhoto: '上传照片',
@@ -185,7 +185,7 @@ const I18N = {
     lookupHint: 'Type a name and tap Look up to add a photo and short description from Wikipedia, or upload your own photo. Enter the price yourself.',
     lookupNeedName: 'Type a name first',
     lookupBusy: 'Searching…',
-    lookupNone: 'No matches. Try different words.',
+    lookupNone: '“{q}” isn’t in the database. Just save it with the name you typed, or upload your own photo.',
     lookupFail: 'Search failed. Check your connection and try again.',
     lookupRemove: 'Remove',
     uploadPhoto: 'Upload photo',
@@ -641,7 +641,7 @@ function wikiThumb(url, size = 250) {
 }
 
 async function searchWiki(host, q) {
-  const d = await fetchJSON(`https://${host}/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=6`);
+  const d = await fetchJSON(`https://${host}/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=10`);
   return (d.pages || []).map(p => ({
     title: niceTitle(p.title),
     desc: p.description || '',
@@ -649,18 +649,56 @@ async function searchWiki(host, q) {
   }));
 }
 
-/** Tries the page language's Wikipedia first, then the other one. */
+const CJK = /[㐀-鿿]/;
+
+/** Lowercase words, without punctuation or a "(disambiguation)" part. */
+function words(s) {
+  return s.toLowerCase().replace(/\(.*?\)|（.*?）/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * How well a result's title matches what was typed: 2 = it is the thing, 1 = the same model
+ * with one word missing (e.g. "iPhone 15 Pro" for "iPhone 15 Pro Max"), 0 = only related.
+ * Related things (other brands, parts, companies) are not shown.
+ */
+function matchScore(query, title) {
+  const q = words(query), tw = words(title);
+  if (!q.length || !tw.length) return 0;
+  const tJoined = tw.join(''), qJoined = q.join('');
+  if (tJoined === qJoined) return 3;
+  if (CJK.test(query) || CJK.test(title)) {
+    if (tJoined.includes(qJoined)) return 2;
+    if (qJoined.includes(tJoined) && tJoined.length >= qJoined.length - 2 && tJoined.length >= 2) return 1;
+    return 0;
+  }
+  if (q.every(w => tw.includes(w) || tJoined.includes(w))) return 2;
+  const inQuery = tw.every(w => q.includes(w));
+  if (inQuery && (tw.length >= 2 || q.length === 1) && tw.length >= q.length - 1) return 1;
+  return 0;
+}
+
+/**
+ * Searches the Chinese and English Wikipedia together and keeps only real matches:
+ * exact titles first, then the closest (fewest extra letters); the page's language wins ties.
+ */
 async function lookupProducts(q) {
   const hosts = lang === 'zh' ? ['zh.wikipedia.org', 'en.wikipedia.org'] : ['en.wikipedia.org', 'zh.wikipedia.org'];
-  let lastErr = null;
-  for (const host of hosts) {
-    try {
-      const results = await searchWiki(host, q);
-      if (results.length) return results;
-    } catch (e) { lastErr = e; }
-  }
-  if (lastErr) throw lastErr;
-  return [];
+  const answers = await Promise.allSettled(hosts.map(h => searchWiki(h, q)));
+  if (answers.every(a => a.status === 'rejected')) throw answers[0].reason;
+  const qLen = words(q).join('').length;
+  const seen = new Set();
+  // Pages about lists, people's names or disambiguation are never the thing itself.
+  const notAThing = /^list of|列表|列表$|\((surname|given name|name|disambiguation)\)|消歧義|消歧义/i;
+  const ranked = answers
+    .flatMap((a, hostRank) => (a.status === 'fulfilled' ? a.value : []).map(r => ({ ...r, hostRank })))
+    .filter(r => !notAThing.test(r.title))
+    .map(r => ({ ...r, score: matchScore(q, r.title), extra: Math.abs(words(r.title).join('').length - qLen) }))
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.extra - b.extra || a.hostRank - b.hostRank)
+    .filter(r => { const k = r.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  // If the exact thing was found, show only that (and its exact variants).
+  const best = ranked.length ? ranked[0].score : 0;
+  return ranked.filter(r => best < 3 || r.score === 3).slice(0, 5);
 }
 
 function thumbHTML(image, emoji = '📦') {
@@ -702,7 +740,7 @@ document.addEventListener('click', async e => {
       box._results = list;
       results.innerHTML = list.length
         ? list.map((r, i) => `<button type="button" class="result" data-pick="${i}">${thumbHTML(r.image)}<div><b>${esc(r.title)}</b><span>${esc(r.desc)}</span></div></button>`).join('')
-        : `<div class="lookup-msg">${t('lookupNone')}</div>`;
+        : `<div class="lookup-msg">${t('lookupNone', { q: esc(q) })}</div>`;
     } catch (err) {
       if (box._seq === seq) results.innerHTML = `<div class="lookup-msg">${t('lookupFail')}</div>`;
     }
