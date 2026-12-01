@@ -63,9 +63,6 @@ const I18N = {
     uploadPhoto: '上传照片',
     photoBad: '这张图片打不开，换一张试试。',
     curUSD: '$ 美元', curCNY: '¥ 人民币', curEUR: '€ 欧元',
-    catPhone: '手机', catLaptop: '电脑', catAudio: '耳机 / 音响', catShoes: '鞋', catClothes: '衣服 / 包',
-    catGame: '游戏 / 数码', catAppliance: '家电', catFurniture: '家具', catInstrument: '乐器',
-    catCamera: '相机', catVehicle: '车 / 出行', catOther: '其他',
 
     statCount: '样东西',
     statTotal: '一共花了',
@@ -181,9 +178,6 @@ const I18N = {
     uploadPhoto: 'Upload photo',
     photoBad: 'Couldn’t open that image. Try another one.',
     curUSD: '$ USD', curCNY: '¥ CNY', curEUR: '€ EUR',
-    catPhone: 'Phone', catLaptop: 'Computer', catAudio: 'Audio', catShoes: 'Shoes', catClothes: 'Clothes & bags',
-    catGame: 'Gaming & gadgets', catAppliance: 'Appliance', catFurniture: 'Furniture', catInstrument: 'Instrument',
-    catCamera: 'Camera', catVehicle: 'Vehicle', catOther: 'Other',
 
     statCount: 'items',
     statTotal: 'spent in total',
@@ -321,21 +315,149 @@ function convert(v, from, to) {
 
 const STORE_KEY = 'cost-per-day.v1';
 
-const CATEGORIES = [
-  { id: 'phone', key: 'catPhone', emoji: '📱', years: 3 },
-  { id: 'laptop', key: 'catLaptop', emoji: '💻', years: 4 },
-  { id: 'audio', key: 'catAudio', emoji: '🎧', years: 2 },
-  { id: 'shoes', key: 'catShoes', emoji: '👟', years: 1 },
-  { id: 'clothes', key: 'catClothes', emoji: '👕', years: 2 },
-  { id: 'game', key: 'catGame', emoji: '🎮', years: 4 },
-  { id: 'appliance', key: 'catAppliance', emoji: '🔌', years: 6 },
-  { id: 'furniture', key: 'catFurniture', emoji: '🛋️', years: 8 },
-  { id: 'instrument', key: 'catInstrument', emoji: '🎸', years: 8 },
-  { id: 'camera', key: 'catCamera', emoji: '📷', years: 5 },
-  { id: 'vehicle', key: 'catVehicle', emoji: '🚗', years: 8 },
-  { id: 'other', key: 'catOther', emoji: '📦', years: 3 },
+/**
+ * Categories, grouped: [id, emoji, typical years of use, Chinese, English].
+ * The first 12 ids (phone, laptop, audio, shoes, clothes, game, appliance, furniture,
+ * instrument, camera, vehicle, other) were the original ones; keep them so old saves still match.
+ */
+const CATEGORY_GROUPS = [
+  { zh: '数码电子', en: 'Electronics', items: [
+    ['phone', '📱', 3, '手机', 'Phone'],
+    ['tablet', '📲', 4, '平板', 'Tablet'],
+    ['laptop', '💻', 4, '笔记本电脑', 'Laptop'],
+    ['desktop', '🖥️', 6, '台式电脑', 'Desktop PC'],
+    ['monitor', '🖥️', 6, '显示器', 'Monitor'],
+    ['keyboard', '⌨️', 5, '键盘', 'Keyboard'],
+    ['mouse', '🖱️', 3, '鼠标', 'Mouse'],
+    ['audio', '🎧', 2, '耳机', 'Headphones'],
+    ['speaker', '🔊', 5, '音响', 'Speaker'],
+    ['smartwatch', '⌚', 3, '智能手表 / 手环', 'Smartwatch'],
+    ['camera', '📷', 5, '相机', 'Camera'],
+    ['lens', '🔭', 8, '镜头', 'Camera lens'],
+    ['drone', '🚁', 4, '无人机', 'Drone'],
+    ['game', '🎮', 5, '游戏机', 'Game console'],
+    ['vr', '🥽', 3, 'VR 眼镜', 'VR headset'],
+    ['ereader', '📖', 5, '电子书阅读器', 'E-reader'],
+    ['tv', '📺', 7, '电视', 'TV'],
+    ['projector', '📽️', 6, '投影仪', 'Projector'],
+    ['printer', '🖨️', 5, '打印机', 'Printer'],
+    ['router', '📡', 4, '路由器', 'Router'],
+    ['storage', '💾', 5, '硬盘 / U 盘', 'Storage drive'],
+    ['charger', '🔋', 3, '充电器 / 充电宝', 'Charger / power bank'],
+  ] },
+  { zh: '家用电器', en: 'Appliances', items: [
+    ['appliance', '🔌', 6, '其他家电', 'Other appliance'],
+    ['fridge', '🧊', 12, '冰箱', 'Fridge'],
+    ['washer', '🧺', 10, '洗衣机 / 烘干机', 'Washer / dryer'],
+    ['aircon', '❄️', 10, '空调', 'Air conditioner'],
+    ['heater', '🔥', 6, '取暖器', 'Heater'],
+    ['fan', '🌀', 6, '风扇', 'Fan'],
+    ['purifier', '🌬️', 6, '空气净化器', 'Air purifier'],
+    ['vacuum', '🧹', 5, '吸尘器 / 拖把', 'Vacuum / mop'],
+    ['robotvac', '🤖', 4, '扫地机器人', 'Robot vacuum'],
+    ['microwave', '♨️', 8, '微波炉 / 烤箱', 'Microwave / oven'],
+    ['airfryer', '🍟', 4, '空气炸锅', 'Air fryer'],
+    ['ricecooker', '🍚', 6, '电饭煲', 'Rice cooker'],
+    ['coffee', '☕', 6, '咖啡机', 'Coffee maker'],
+    ['kettle', '🫖', 5, '电水壶', 'Kettle'],
+    ['blender', '🥤', 5, '榨汁机 / 料理机', 'Blender'],
+    ['hairdryer', '💨', 4, '吹风机 / 卷发棒', 'Hair dryer'],
+    ['shaver', '🪒', 4, '剃须刀', 'Shaver'],
+    ['toothbrush', '🪥', 3, '电动牙刷', 'Electric toothbrush'],
+    ['lamp', '💡', 6, '台灯 / 灯具', 'Lamp'],
+  ] },
+  { zh: '家具家居', en: 'Home', items: [
+    ['furniture', '🛋️', 8, '沙发 / 其他家具', 'Sofa / furniture'],
+    ['bed', '🛏️', 10, '床', 'Bed'],
+    ['mattress', '💤', 8, '床垫', 'Mattress'],
+    ['bedding', '🛌', 3, '床品 / 枕头', 'Bedding / pillow'],
+    ['chair', '🪑', 6, '椅子', 'Chair'],
+    ['desk', '🪵', 8, '桌子', 'Desk / table'],
+    ['wardrobe', '🚪', 12, '衣柜 / 柜子', 'Wardrobe / cabinet'],
+    ['curtain', '🪟', 6, '窗帘', 'Curtains'],
+    ['rug', '🧶', 6, '地毯', 'Rug'],
+    ['decor', '🖼️', 8, '装饰品', 'Decor'],
+    ['plant', '🪴', 3, '绿植', 'Plant'],
+    ['cookware', '🍳', 5, '锅具', 'Cookware'],
+    ['knife', '🔪', 8, '刀具', 'Knives'],
+    ['tableware', '🍽️', 6, '餐具 / 杯子', 'Tableware'],
+    ['tools', '🧰', 10, '工具', 'Tools'],
+  ] },
+  { zh: '服饰配件', en: 'Clothing & accessories', items: [
+    ['clothes', '👕', 2, '衣服', 'Clothes'],
+    ['coat', '🧥', 4, '外套 / 羽绒服', 'Coat / jacket'],
+    ['pants', '👖', 2, '裤子', 'Pants'],
+    ['dress', '👗', 3, '裙子', 'Dress'],
+    ['shoes', '👟', 1, '运动鞋', 'Sneakers'],
+    ['boots', '🥾', 3, '靴子', 'Boots'],
+    ['heels', '👠', 3, '皮鞋 / 高跟鞋', 'Dress shoes / heels'],
+    ['bag', '👜', 4, '包', 'Bag'],
+    ['backpack', '🎒', 3, '双肩包', 'Backpack'],
+    ['suitcase', '🧳', 6, '行李箱', 'Suitcase'],
+    ['watch', '🕰️', 10, '手表', 'Watch'],
+    ['glasses', '👓', 3, '眼镜', 'Glasses'],
+    ['sunglasses', '🕶️', 3, '墨镜', 'Sunglasses'],
+    ['jewelry', '💍', 10, '首饰', 'Jewelry'],
+    ['hat', '🧢', 2, '帽子', 'Hat'],
+    ['scarf', '🧣', 3, '围巾 / 手套', 'Scarf / gloves'],
+  ] },
+  { zh: '交通出行', en: 'Getting around', items: [
+    ['vehicle', '🚗', 8, '汽车', 'Car'],
+    ['suv', '🚙', 8, 'SUV', 'SUV'],
+    ['motorcycle', '🏍️', 8, '摩托车', 'Motorcycle'],
+    ['ebike', '🛵', 4, '电动车 / 电动自行车', 'E-bike / moped'],
+    ['bike', '🚲', 6, '自行车', 'Bicycle'],
+    ['scooter', '🛴', 3, '滑板车', 'Scooter'],
+    ['skateboard', '🛹', 3, '滑板', 'Skateboard'],
+    ['helmet', '⛑️', 4, '头盔', 'Helmet'],
+    ['carparts', '🛞', 4, '轮胎 / 汽车配件', 'Tires / car parts'],
+  ] },
+  { zh: '运动户外', en: 'Sports & outdoors', items: [
+    ['fitness', '🏋️', 6, '健身器材', 'Gym equipment'],
+    ['treadmill', '🏃', 6, '跑步机', 'Treadmill'],
+    ['yoga', '🧘', 3, '瑜伽用品', 'Yoga gear'],
+    ['ball', '⚽', 2, '足球', 'Soccer'],
+    ['basketball', '🏀', 2, '篮球', 'Basketball'],
+    ['tennis', '🎾', 4, '网球 / 羽毛球', 'Tennis / badminton'],
+    ['golf', '⛳', 6, '高尔夫', 'Golf'],
+    ['ski', '🎿', 6, '滑雪', 'Ski / snowboard'],
+    ['surf', '🏄', 5, '冲浪 / 水上', 'Surf / water sports'],
+    ['swim', '🏊', 2, '游泳', 'Swimming'],
+    ['tent', '⛺', 5, '露营装备', 'Camping gear'],
+    ['fishing', '🎣', 6, '钓鱼', 'Fishing'],
+  ] },
+  { zh: '爱好娱乐', en: 'Hobbies', items: [
+    ['instrument', '🎸', 8, '吉他 / 其他乐器', 'Guitar / instrument'],
+    ['piano', '🎹', 15, '钢琴 / 电子琴', 'Piano / keyboard'],
+    ['drum', '🥁', 10, '鼓', 'Drums'],
+    ['violin', '🎻', 10, '小提琴', 'Violin'],
+    ['art', '🎨', 3, '画画用品', 'Art supplies'],
+    ['books', '📚', 5, '书', 'Books'],
+    ['boardgame', '🎲', 5, '桌游', 'Board games'],
+    ['lego', '🧱', 10, '乐高 / 积木', 'LEGO / blocks'],
+    ['toy', '🧸', 3, '玩具 / 手办', 'Toys / figures'],
+    ['sewing', '🧵', 8, '缝纫 / 手工', 'Sewing / crafts'],
+  ] },
+  { zh: '个护健康', en: 'Personal care & health', items: [
+    ['skincare', '🧴', 1, '护肤品', 'Skincare'],
+    ['makeup', '💄', 1, '化妆品', 'Makeup'],
+    ['perfume', '🌸', 2, '香水', 'Perfume'],
+    ['massage', '💆', 4, '按摩仪', 'Massager'],
+    ['medical', '🩺', 5, '医疗 / 健康设备', 'Health device'],
+  ] },
+  { zh: '宠物母婴', en: 'Pets & baby', items: [
+    ['pet', '🐾', 3, '宠物用品', 'Pet supplies'],
+    ['stroller', '👶', 3, '婴儿车', 'Stroller'],
+    ['baby', '🍼', 2, '母婴用品', 'Baby gear'],
+  ] },
+  { zh: '其他', en: 'Other', items: [
+    ['gift', '🎁', 3, '礼物', 'Gift'],
+    ['other', '📦', 3, '其他', 'Other'],
+  ] },
 ];
+const CATEGORIES = CATEGORY_GROUPS.flatMap(g => g.items.map(([id, emoji, years, zh, en]) => ({ id, emoji, years, zh, en })));
 const catById = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+const catLabel = c => (lang === 'zh' ? c.zh : c.en);
 
 /** Older saves used '$' / '¥' symbols. */
 function normCur(c, fallback = 'USD') {
@@ -528,7 +650,11 @@ function applyStaticText() {
 
   const catSel = $('#categorySelect');
   const keepCat = catSel.value;
-  catSel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${t(c.key)}</option>`).join('');
+  catSel.innerHTML = CATEGORY_GROUPS.map(g =>
+    `<optgroup label="${lang === 'zh' ? g.zh : g.en}">${g.items.map(([id]) => {
+      const c = catById(id);
+      return `<option value="${c.id}">${c.emoji} ${catLabel(c)}</option>`;
+    }).join('')}</optgroup>`).join('');
   if (keepCat) catSel.value = keepCat;
   $('#dialogTitle').textContent = t(editingId ? 'editTitle' : 'addTitle');
   $$('.lookup').forEach(box => { if (picks.has(box)) renderPick(box); });
