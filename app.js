@@ -59,12 +59,14 @@ const I18N = {
     save: '保存',
 
     lookup: '联网查找',
-    lookupHint: '输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）。价格请自己填。',
+    lookupHint: '输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）；也可以上传自己拍的照片。价格请自己填。',
     lookupNeedName: '先输入名称再查找',
     lookupBusy: '查找中…',
     lookupNone: '没找到相关的东西，换个说法试试（比如英文名）。',
     lookupFail: '查找失败，请检查网络后再试。',
     lookupRemove: '移除',
+    uploadPhoto: '上传照片',
+    photoBad: '这张图片打不开，换一张试试。',
     curUSD: '$ 美元', curCNY: '¥ 人民币', curEUR: '€ 欧元',
     catPhone: '手机', catLaptop: '电脑', catAudio: '耳机 / 音响', catShoes: '鞋', catClothes: '衣服 / 包',
     catGame: '游戏 / 数码', catAppliance: '家电', catFurniture: '家具', catInstrument: '乐器',
@@ -180,12 +182,14 @@ const I18N = {
     save: 'Save',
 
     lookup: 'Look up',
-    lookupHint: 'Type a name and tap Look up to add a photo and short description (from Wikipedia). Enter the price yourself.',
+    lookupHint: 'Type a name and tap Look up to add a photo and short description from Wikipedia, or upload your own photo. Enter the price yourself.',
     lookupNeedName: 'Type a name first',
     lookupBusy: 'Searching…',
     lookupNone: 'No matches. Try different words.',
     lookupFail: 'Search failed. Check your connection and try again.',
     lookupRemove: 'Remove',
+    uploadPhoto: 'Upload photo',
+    photoBad: 'Couldn’t open that image. Try another one.',
     curUSD: '$ USD', curCNY: '¥ CNY', curEUR: '€ EUR',
     catPhone: 'Phone', catLaptop: 'Computer', catAudio: 'Audio', catShoes: 'Shoes', catClothes: 'Clothes & bags',
     catGame: 'Gaming & gadgets', catAppliance: 'Appliance', catFurniture: 'Furniture', catInstrument: 'Instrument',
@@ -406,9 +410,38 @@ function sanitizeItem(it, defaultCur) {
   };
 }
 
-/** Only Wikimedia image URLs are kept, so an imported file can't point the page anywhere else. */
+/**
+ * Only Wikimedia image URLs and photos the person uploaded (small JPEG data URLs) are kept,
+ * so an imported file can't point the page anywhere else.
+ * Wikimedia serves thumbnails only at standard widths, so any width is moved to 250px.
+ */
 function safeImage(url) {
-  return typeof url === 'string' && /^https:\/\/(thumb|upload)\.wikimedia\.org\/[^\s"'<>]+$/.test(url) ? url : '';
+  if (typeof url !== 'string') return '';
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url) && url.length < 200000) return url;
+  if (!/^https:\/\/(thumb|upload)\.wikimedia\.org\/[^\s"'<>]+$/.test(url)) return '';
+  return url.replace(/\/\d+px-/, '/250px-');
+}
+
+/** Shrinks a photo the person picked to at most 320px and returns a JPEG data URL. */
+function photoToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(src);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('bad image')); };
+    img.src = src;
+  });
 }
 
 /** Cleans a list of items; gives any duplicate id a fresh one. */
@@ -559,7 +592,7 @@ function renderItems() {
       <article class="card item">
         <div class="item-top">
           ${item.image
-            ? `<div class="item-emoji has-img"><img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`
+            ? `<div class="item-emoji has-img" data-emoji="${cat.emoji}"><img src="${esc(item.image)}" alt="" loading="lazy"></div>`
             : `<div class="item-emoji">${cat.emoji}</div>`}
           <div>
             <div class="item-name">${esc(item.name)}</div>
@@ -601,7 +634,7 @@ function niceTitle(s) {
   return s.replace(/^I(Phone|Pad|Pod|Mac)/, 'i$1');
 }
 
-function wikiThumb(url, size = 240) {
+function wikiThumb(url, size = 250) {
   if (!url) return '';
   const full = url.startsWith('//') ? 'https:' + url : url;
   return safeImage(full.replace(/\/\d+px-/, `/${size}px-`).split('?')[0]);
@@ -631,7 +664,7 @@ async function lookupProducts(q) {
 }
 
 function thumbHTML(image, emoji = '📦') {
-  return `<div class="thumb">${image ? `<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : emoji}</div>`;
+  return `<div class="thumb" data-emoji="${emoji}">${image ? `<img src="${esc(image)}" alt="" loading="lazy">` : emoji}</div>`;
 }
 
 /** The pick made in each lookup box: the dialog's and each plan card's. */
@@ -690,6 +723,33 @@ document.addEventListener('click', async e => {
 
   if (e.target.closest('[data-unpick]')) setPick(box, null);
 });
+
+// "Upload photo": the person's own picture of the item.
+document.addEventListener('change', async e => {
+  if (!e.target.matches('.photo-input')) return;
+  const box = e.target.closest('.lookup');
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !box) return;
+  try {
+    const image = await photoToDataURL(file);
+    const input = box.querySelector('input[type="text"]');
+    const prev = picks.get(box) || {};
+    setPick(box, { title: input.value.trim() || prev.title || '', desc: prev.desc || '', image });
+  } catch (err) {
+    alert(t('photoBad'));
+  }
+});
+
+// A photo that fails to load falls back to the category icon.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const holder = img.closest('.item-emoji, .thumb');
+  if (!holder) return;
+  holder.classList.remove('has-img');
+  holder.textContent = holder.dataset.emoji || '📦';
+}, true);
 
 // Enter in a lookup name field runs the lookup instead of submitting the form.
 document.addEventListener('keydown', e => {
