@@ -6,7 +6,7 @@
 <title>日均成本 · Cost per Day</title>
 <meta name="description" content="记录买过的东西，自动算出每天的使用成本。Track what you buy and see what it costs you per day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="hero">
@@ -148,10 +148,12 @@
     </div>
     <div class="row">
       <label><span data-i18n="fCategory">类别</span>
-        <select name="category" id="categorySelect"></select>
+        <button type="button" class="cat-current" id="catCurrent" aria-expanded="false" aria-controls="catPanel"></button>
+        <input type="hidden" name="category" id="categoryInput" value="phone">
       </label>
       <label><span data-i18n="fDate">购买日期</span><input type="date" name="date" required autocomplete="off"></label>
     </div>
+    <div class="cat-panel" id="catPanel" hidden></div>
     <div class="row price-row">
       <label><span data-i18n="fPrice">价格</span><input type="number" name="price" inputmode="decimal" min="0" step="any" required placeholder="0" autocomplete="off"></label>
       <label><span data-i18n="fCurrency">货币</span><select name="itemCurrency" id="itemCurrencySelect"></select></label>
@@ -174,6 +176,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -458,6 +458,75 @@ const CATEGORY_GROUPS = [
 const CATEGORIES = CATEGORY_GROUPS.flatMap(g => g.items.map(([id, emoji, years, zh, en]) => ({ id, emoji, years, zh, en })));
 const catById = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
 const catLabel = c => (lang === 'zh' ? c.zh : c.en);
+const groupOf = id => CATEGORY_GROUPS.findIndex(g => g.items.some(([gid]) => gid === id));
+
+/* ---------- category picker: groups first, tap a group to unfold its categories ---------- */
+
+const openGroups = new Set();
+
+function setCategory(id, fireChange = true) {
+  const c = catById(id);
+  const input = $('#categoryInput');
+  const changed = input.value !== c.id;
+  input.value = c.id;
+  const g = CATEGORY_GROUPS[groupOf(c.id)];
+  $('#catCurrent').innerHTML = `<span>${c.emoji} ${esc(catLabel(c))}</span><small>${g ? esc(lang === 'zh' ? g.zh : g.en) : ''}</small>`;
+  if (changed && fireChange) input.dispatchEvent(new Event('change'));
+}
+
+function renderCatPanel() {
+  const current = $('#categoryInput').value;
+  $('#catPanel').innerHTML = CATEGORY_GROUPS.map((g, i) => {
+    const open = openGroups.has(i);
+    const hasCurrent = g.items.some(([id]) => id === current);
+    return `
+      <div class="cat-group${open ? ' open' : ''}">
+        <button type="button" class="cat-group-head${hasCurrent ? ' has-current' : ''}" data-group="${i}" aria-expanded="${open}">
+          <span class="cat-group-emoji">${g.items[0][1]}</span>
+          <span class="cat-group-name">${esc(lang === 'zh' ? g.zh : g.en)}</span>
+          <span class="cat-group-count">${g.items.length}</span>
+          <span class="cat-arrow" aria-hidden="true">▸</span>
+        </button>
+        <div class="cat-items"${open ? '' : ' hidden'}>
+          ${g.items.map(([id]) => {
+            const c = catById(id);
+            return `<button type="button" class="cat-item${id === current ? ' selected' : ''}" data-cat="${id}">${c.emoji} ${esc(catLabel(c))}</button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleCatPanel(show) {
+  const panel = $('#catPanel');
+  const open = show ?? panel.hidden;
+  if (open) {
+    openGroups.clear();
+    const g = groupOf($('#categoryInput').value);
+    if (g >= 0) openGroups.add(g); // unfold the group of what's picked now
+    renderCatPanel();
+  }
+  panel.hidden = !open;
+  $('#catCurrent').setAttribute('aria-expanded', String(open));
+}
+
+// ($ is defined further down, so these two use getElementById.)
+document.getElementById('catCurrent').addEventListener('click', e => { e.preventDefault(); toggleCatPanel(); });
+
+document.getElementById('catPanel').addEventListener('click', e => {
+  const head = e.target.closest('[data-group]');
+  if (head) {
+    const i = +head.dataset.group;
+    if (openGroups.has(i)) openGroups.delete(i); else openGroups.add(i);
+    renderCatPanel();
+    return;
+  }
+  const item = e.target.closest('[data-cat]');
+  if (item) {
+    setCategory(item.dataset.cat);
+    toggleCatPanel(false);
+  }
+});
 
 /** Older saves used '$' / '¥' symbols. */
 function normCur(c, fallback = 'USD') {
@@ -648,14 +717,8 @@ function applyStaticText() {
   itemCur.innerHTML = curOptions;
   itemCur.value = keep || state.currency;
 
-  const catSel = $('#categorySelect');
-  const keepCat = catSel.value;
-  catSel.innerHTML = CATEGORY_GROUPS.map(g =>
-    `<optgroup label="${lang === 'zh' ? g.zh : g.en}">${g.items.map(([id]) => {
-      const c = catById(id);
-      return `<option value="${c.id}">${c.emoji} ${catLabel(c)}</option>`;
-    }).join('')}</optgroup>`).join('');
-  if (keepCat) catSel.value = keepCat;
+  setCategory($('#categoryInput').value, false);
+  if (!$('#catPanel').hidden) renderCatPanel();
   $('#dialogTitle').textContent = t(editingId ? 'editTitle' : 'addTitle');
   $$('.lookup').forEach(box => { if (picks.has(box)) renderPick(box); });
 }
@@ -812,7 +875,8 @@ function openDialog(item) {
   $('#deleteItemBtn').hidden = !item;
   const f = form.elements;
   f.itemName.value = item ? item.name : '';
-  f.category.value = item ? item.category : 'phone';
+  setCategory(item ? item.category : 'phone', false);
+  toggleCatPanel(false);
   f.price.value = item ? item.price : '';
   f.itemCurrency.value = item ? item.currency : state.currency;
   f.date.value = item ? item.date : todayStr();
