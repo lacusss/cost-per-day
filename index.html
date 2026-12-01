@@ -6,7 +6,7 @@
 <title>日均成本 · Cost per Day</title>
 <meta name="description" content="记录买过的东西，自动算出每天的使用成本。Track what you buy and see what it costs you per day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="hero">
@@ -46,7 +46,16 @@
     <div class="plan-grid" id="planGrid">
       <div class="card plan-card" data-plan="a">
         <h3 data-i18n="optionA">选择 A</h3>
-        <label><span data-i18n="fieldThing">东西</span><input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingA" placeholder="比如：新手机"></label>
+        <div class="lookup" data-lookup="plan">
+          <label><span data-i18n="fieldThing">东西</span>
+            <div class="name-row">
+              <input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingA" placeholder="比如：新手机">
+              <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
+            </div>
+          </label>
+          <div class="lookup-results"></div>
+          <div class="lookup-pick"></div>
+        </div>
         <label><span data-cur-label="fieldPrice">价格</span><input type="number" inputmode="decimal" min="0" step="any" data-field="price" placeholder="0" autocomplete="off"></label>
         <label><span data-i18n="fieldDuration">打算用多久</span>
           <div class="duration">
@@ -59,7 +68,16 @@
       </div>
       <div class="card plan-card" data-plan="b" hidden>
         <h3 data-i18n="optionB">选择 B</h3>
-        <label><span data-i18n="fieldThing">东西</span><input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingB" placeholder="比如：便宜一点的手机"></label>
+        <div class="lookup" data-lookup="plan">
+          <label><span data-i18n="fieldThing">东西</span>
+            <div class="name-row">
+              <input type="text" data-field="name" autocomplete="off" data-i18n-ph="phThingB" placeholder="比如：便宜一点的手机">
+              <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
+            </div>
+          </label>
+          <div class="lookup-results"></div>
+          <div class="lookup-pick"></div>
+        </div>
         <label><span data-cur-label="fieldPrice">价格</span><input type="number" inputmode="decimal" min="0" step="any" data-field="price" placeholder="0" autocomplete="off"></label>
         <label><span data-i18n="fieldDuration">打算用多久</span>
           <div class="duration">
@@ -120,7 +138,17 @@
 <dialog id="itemDialog">
   <form method="dialog" id="itemForm" autocomplete="off">
     <h3 id="dialogTitle">添加物品</h3>
-    <label><span data-i18n="fName">名称</span><input type="text" name="itemName" required autocomplete="off" data-i18n-ph="phName" placeholder="比如：iPhone、耳机、跑鞋"></label>
+    <div class="lookup" data-lookup="dialog">
+      <label><span data-i18n="fName">名称</span>
+        <div class="name-row">
+          <input type="text" name="itemName" required autocomplete="off" data-i18n-ph="phName" placeholder="比如：iPhone、耳机、跑鞋">
+          <button type="button" class="btn small lookup-btn" data-i18n="lookup">联网查找</button>
+        </div>
+      </label>
+      <p class="hint" data-i18n="lookupHint">输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）。价格请自己填。</p>
+      <div class="lookup-results"></div>
+      <div class="lookup-pick"></div>
+    </div>
     <div class="row">
       <label><span data-i18n="fCategory">类别</span>
         <select name="category" id="categorySelect"></select>
@@ -149,6 +177,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

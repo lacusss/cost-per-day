@@ -58,6 +58,13 @@ const I18N = {
     cancel: '取消',
     save: '保存',
 
+    lookup: '联网查找',
+    lookupHint: '输入名称后点「联网查找」，可以配上图片和简介（来自维基百科）。价格请自己填。',
+    lookupNeedName: '先输入名称再查找',
+    lookupBusy: '查找中…',
+    lookupNone: '没找到相关的东西，换个说法试试（比如英文名）。',
+    lookupFail: '查找失败，请检查网络后再试。',
+    lookupRemove: '移除',
     curUSD: '$ 美元', curCNY: '¥ 人民币', curEUR: '€ 欧元',
     catPhone: '手机', catLaptop: '电脑', catAudio: '耳机 / 音响', catShoes: '鞋', catClothes: '衣服 / 包',
     catGame: '游戏 / 数码', catAppliance: '家电', catFurniture: '家具', catInstrument: '乐器',
@@ -172,6 +179,13 @@ const I18N = {
     cancel: 'Cancel',
     save: 'Save',
 
+    lookup: 'Look up',
+    lookupHint: 'Type a name and tap Look up to add a photo and short description (from Wikipedia). Enter the price yourself.',
+    lookupNeedName: 'Type a name first',
+    lookupBusy: 'Searching…',
+    lookupNone: 'No matches. Try different words.',
+    lookupFail: 'Search failed. Check your connection and try again.',
+    lookupRemove: 'Remove',
     curUSD: '$ USD', curCNY: '¥ CNY', curEUR: '€ EUR',
     catPhone: 'Phone', catLaptop: 'Computer', catAudio: 'Audio', catShoes: 'Shoes', catClothes: 'Clothes & bags',
     catGame: 'Gaming & gadgets', catAppliance: 'Appliance', catFurniture: 'Furniture', catInstrument: 'Instrument',
@@ -387,7 +401,14 @@ function sanitizeItem(it, defaultCur) {
     repairs: num(it.repairs),
     satisfaction: [1, 2, 3, 4, 5].includes(+it.satisfaction) ? +it.satisfaction : 3,
     note: String(it.note || '').slice(0, 120),
+    image: safeImage(it.image),
+    desc: typeof it.desc === 'string' ? it.desc.slice(0, 160) : '',
   };
+}
+
+/** Only Wikimedia image URLs are kept, so an imported file can't point the page anywhere else. */
+function safeImage(url) {
+  return typeof url === 'string' && /^https:\/\/(thumb|upload)\.wikimedia\.org\/[^\s"'<>]+$/.test(url) ? url : '';
 }
 
 /** Cleans a list of items; gives any duplicate id a fresh one. */
@@ -487,6 +508,7 @@ function applyStaticText() {
   catSel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${t(c.key)}</option>`).join('');
   if (keepCat) catSel.value = keepCat;
   $('#dialogTitle').textContent = t(editingId ? 'editTitle' : 'addTitle');
+  $$('.lookup').forEach(box => { if (picks.has(box)) renderPick(box); });
 }
 
 function renderRateNote() {
@@ -536,10 +558,13 @@ function renderItems() {
     return `
       <article class="card item">
         <div class="item-top">
-          <div class="item-emoji">${cat.emoji}</div>
+          ${item.image
+            ? `<div class="item-emoji has-img"><img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`
+            : `<div class="item-emoji">${cat.emoji}</div>`}
           <div>
             <div class="item-name">${esc(item.name)}</div>
             <div class="item-meta">${priceText} · ${t('boughtOn', { date: item.date })}</div>
+            ${item.desc ? `<div class="item-desc">${esc(item.desc)}</div>` : ''}
           </div>
           <button class="btn ghost small item-edit" data-action="edit" data-id="${esc(item.id)}">${t('edit')}</button>
         </div>
@@ -569,6 +594,113 @@ function renderHeroStats() {
     <div class="stat"><b>${money(dailyTotal)}</b><span>${t('statDaily')}</span></div>`;
 }
 
+/* ================= product lookup (Wikipedia) ================= */
+
+/** Wikipedia capitalizes titles: "IPhone 15" → "iPhone 15". */
+function niceTitle(s) {
+  return s.replace(/^I(Phone|Pad|Pod|Mac)/, 'i$1');
+}
+
+function wikiThumb(url, size = 240) {
+  if (!url) return '';
+  const full = url.startsWith('//') ? 'https:' + url : url;
+  return safeImage(full.replace(/\/\d+px-/, `/${size}px-`).split('?')[0]);
+}
+
+async function searchWiki(host, q) {
+  const d = await fetchJSON(`https://${host}/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=6`);
+  return (d.pages || []).map(p => ({
+    title: niceTitle(p.title),
+    desc: p.description || '',
+    image: wikiThumb(p.thumbnail && p.thumbnail.url),
+  }));
+}
+
+/** Tries the page language's Wikipedia first, then the other one. */
+async function lookupProducts(q) {
+  const hosts = lang === 'zh' ? ['zh.wikipedia.org', 'en.wikipedia.org'] : ['en.wikipedia.org', 'zh.wikipedia.org'];
+  let lastErr = null;
+  for (const host of hosts) {
+    try {
+      const results = await searchWiki(host, q);
+      if (results.length) return results;
+    } catch (e) { lastErr = e; }
+  }
+  if (lastErr) throw lastErr;
+  return [];
+}
+
+function thumbHTML(image, emoji = '📦') {
+  return `<div class="thumb">${image ? `<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : emoji}</div>`;
+}
+
+/** The pick made in each lookup box: the dialog's and each plan card's. */
+const picks = new WeakMap();
+
+function renderPick(box) {
+  const pick = picks.get(box);
+  const el = box.querySelector('.lookup-pick');
+  el.innerHTML = pick && (pick.image || pick.desc)
+    ? `<div class="pick">${thumbHTML(pick.image)}<div><b>${esc(pick.title)}</b><span>${esc(pick.desc)}</span></div>
+       <button type="button" class="btn small ghost" data-unpick>${t('lookupRemove')}</button></div>`
+    : '';
+}
+
+function setPick(box, pick) {
+  if (pick) picks.set(box, pick); else picks.delete(box);
+  renderPick(box);
+}
+
+document.addEventListener('click', async e => {
+  const box = e.target.closest('.lookup');
+  if (!box) return;
+  const input = box.querySelector('input[type="text"]');
+  const results = box.querySelector('.lookup-results');
+
+  if (e.target.closest('.lookup-btn')) {
+    const q = input.value.trim();
+    if (!q) { results.innerHTML = `<div class="lookup-msg">${t('lookupNeedName')}</div>`; input.focus(); return; }
+    results.innerHTML = `<div class="lookup-msg">${t('lookupBusy')}</div>`;
+    const seq = (box._seq || 0) + 1;
+    box._seq = seq;
+    try {
+      const list = await lookupProducts(q);
+      if (box._seq !== seq) return; // a newer search (or a reopened dialog) took over
+      box._results = list;
+      results.innerHTML = list.length
+        ? list.map((r, i) => `<button type="button" class="result" data-pick="${i}">${thumbHTML(r.image)}<div><b>${esc(r.title)}</b><span>${esc(r.desc)}</span></div></button>`).join('')
+        : `<div class="lookup-msg">${t('lookupNone')}</div>`;
+    } catch (err) {
+      if (box._seq === seq) results.innerHTML = `<div class="lookup-msg">${t('lookupFail')}</div>`;
+    }
+    return;
+  }
+
+  const pickBtn = e.target.closest('[data-pick]');
+  if (pickBtn && box._results) {
+    const r = box._results[+pickBtn.dataset.pick];
+    // Keep what the person typed when it's more specific ("iPhone 15 Pro Max" vs "iPhone 15 Pro").
+    const typed = input.value.trim();
+    if (!typed.toLowerCase().includes(r.title.toLowerCase())) input.value = r.title;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    results.innerHTML = '';
+    setPick(box, r);
+    return;
+  }
+
+  if (e.target.closest('[data-unpick]')) setPick(box, null);
+});
+
+// Enter in a lookup name field runs the lookup instead of submitting the form.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; // 229: IME still composing
+  const box = e.target.closest && e.target.closest('.lookup');
+  if (box && e.target.matches('input[type="text"]')) {
+    e.preventDefault();
+    box.querySelector('.lookup-btn').click();
+  }
+});
+
 /* ================= dialog ================= */
 
 const dialog = $('#itemDialog');
@@ -593,6 +725,10 @@ function openDialog(item) {
   f.repairs.value = item && item.repairs ? item.repairs : '';
   f.itemNote.value = item ? item.note : '';
   form.querySelector('details').open = !!(item && (item.resale || item.repairs || item.note));
+  const box = form.querySelector('.lookup');
+  box._seq = (box._seq || 0) + 1; // drop any search still running from last time
+  box.querySelector('.lookup-results').innerHTML = '';
+  setPick(box, item && (item.image || item.desc) ? { title: item.name, image: item.image, desc: item.desc } : null);
   dialog.showModal();
   if (!item) f.itemName.focus();
 }
@@ -618,6 +754,8 @@ form.addEventListener('submit', e => {
     resale: f.resale.value,
     repairs: f.repairs.value,
     note: f.itemNote.value.trim(),
+    image: (picks.get(form.querySelector('.lookup')) || {}).image || '',
+    desc: (picks.get(form.querySelector('.lookup')) || {}).desc || '',
   }, state.currency);
   if (!item) return;
   if (existing) Object.assign(existing, item);
