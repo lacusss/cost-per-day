@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日均成本 · 每样东西每天花你多少钱</title>
+<meta name="description" content="记录买过的东西，自动算出每天的使用成本；买之前先算账；帮你判断该换还是该留。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">日均成本</p>
+    <h1>这样东西，每天花你多少钱？</h1>
+    <p class="lead">记下买的东西和价格，用得越久，每天的成本越低。买之前先算一笔账，用久了帮你判断该换还是该留。</p>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" role="tab" data-tab="items" aria-selected="true">我的物品</button>
+  <button class="tab" role="tab" data-tab="plan" aria-selected="false">买前算账</button>
+  <button class="tab" role="tab" data-tab="upgrade" aria-selected="false">该换吗</button>
+</nav>
+
+<main>
+  <!-- 我的物品 -->
+  <section class="panel active" id="panel-items" role="tabpanel">
+    <div class="panel-head">
+      <h2>我的物品</h2>
+      <button class="btn primary" id="addItemBtn">+ 添加物品</button>
+    </div>
+    <div id="itemList" class="item-list"></div>
+  </section>
+
+  <!-- 买前算账 -->
+  <section class="panel" id="panel-plan" role="tabpanel">
+    <div class="panel-head">
+      <h2>买前算账</h2>
+      <label class="toggle"><input type="checkbox" id="compareToggle"> 和另一个选择对比</label>
+    </div>
+    <div class="plan-grid" id="planGrid">
+      <div class="card plan-card" data-plan="a">
+        <h3>选择 A</h3>
+        <label>东西<input type="text" data-field="name" placeholder="比如：新手机"></label>
+        <label>价格<input type="number" inputmode="decimal" min="0" step="0.01" data-field="price" placeholder="0"></label>
+        <label>打算用多久
+          <div class="duration">
+            <input type="number" inputmode="decimal" min="0.1" step="any" data-field="years" value="3">
+            <span>年</span>
+          </div>
+        </label>
+        <label>到时候大概能卖多少（可不填）<input type="number" inputmode="decimal" min="0" step="0.01" data-field="resale" placeholder="0"></label>
+        <div class="plan-result" data-result></div>
+      </div>
+      <div class="card plan-card" data-plan="b" hidden>
+        <h3>选择 B</h3>
+        <label>东西<input type="text" data-field="name" placeholder="比如：便宜一点的手机"></label>
+        <label>价格<input type="number" inputmode="decimal" min="0" step="0.01" data-field="price" placeholder="0"></label>
+        <label>打算用多久
+          <div class="duration">
+            <input type="number" inputmode="decimal" min="0.1" step="any" data-field="years" value="2">
+            <span>年</span>
+          </div>
+        </label>
+        <label>到时候大概能卖多少（可不填）<input type="number" inputmode="decimal" min="0" step="0.01" data-field="resale" placeholder="0"></label>
+        <div class="plan-result" data-result></div>
+      </div>
+    </div>
+    <div id="compareVerdict" class="verdict" hidden></div>
+  </section>
+
+  <!-- 该换吗 -->
+  <section class="panel" id="panel-upgrade" role="tabpanel">
+    <div class="panel-head">
+      <h2>该换吗</h2>
+    </div>
+    <div class="card upgrade-card">
+      <label>选一样你现在用的东西
+        <select id="upgradeItem"></select>
+      </label>
+      <div class="upgrade-row">
+        <label>现在好不好用
+          <select id="upgradeSatisfaction">
+            <option value="5">很好用，没毛病</option>
+            <option value="4">挺好，偶尔小问题</option>
+            <option value="3" selected>一般，能用</option>
+            <option value="2">经常卡/坏，有点烦</option>
+            <option value="1">很难用，影响生活</option>
+          </select>
+        </label>
+        <label>至今修理花了多少（可不填）<input type="number" inputmode="decimal" min="0" step="0.01" id="upgradeRepairs" placeholder="0"></label>
+      </div>
+      <div class="upgrade-row">
+        <label>想换的新东西价格（可不填）<input type="number" inputmode="decimal" min="0" step="0.01" id="upgradeNewPrice" placeholder="0"></label>
+        <label>新东西打算用几年<input type="number" inputmode="decimal" min="0.1" step="any" id="upgradeNewYears" value="3"></label>
+      </div>
+      <div id="upgradeResult"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-actions">
+    <label class="currency">货币
+      <select id="currency">
+        <option value="$">$ 美元</option>
+        <option value="¥">¥ 人民币</option>
+      </select>
+    </label>
+    <button class="btn ghost" id="exportBtn">导出备份</button>
+    <label class="btn ghost file-btn">导入备份<input type="file" id="importFile" accept="application/json"></label>
+  </div>
+  <p class="foot-note">数据只保存在这台设备的浏览器里，不会上传到任何地方。换设备或清理浏览器前，记得先“导出备份”。</p>
+</footer>
+
+<!-- 添加 / 编辑物品 -->
+<dialog id="itemDialog">
+  <form method="dialog" id="itemForm">
+    <h3 id="dialogTitle">添加物品</h3>
+    <label>名称<input type="text" name="name" required placeholder="比如：iPhone、耳机、跑鞋"></label>
+    <div class="row">
+      <label>类别
+        <select name="category" id="categorySelect"></select>
+      </label>
+      <label>价格<input type="number" name="price" inputmode="decimal" min="0" step="0.01" required placeholder="0"></label>
+    </div>
+    <div class="row">
+      <label>购买日期<input type="date" name="date" required></label>
+      <label>预计用几年<input type="number" name="years" inputmode="decimal" min="0.1" step="any" required></label>
+    </div>
+    <details>
+      <summary>更多（可不填）</summary>
+      <div class="row">
+        <label>现在大概能卖多少<input type="number" name="resale" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+        <label>修理花了多少<input type="number" name="repairs" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+      </div>
+      <label>备注<input type="text" name="note" placeholder="比如：黑五买的"></label>
+    </details>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="deleteItemBtn" hidden>删除</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="cancelBtn">取消</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
