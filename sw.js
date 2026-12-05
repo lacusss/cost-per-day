@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `cost-per-day:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const scope = new URL(self.registration.scope);
 const scopedUrl = (path) => new URL(path, scope).href;
 const indexUrl = scopedUrl('index.html');

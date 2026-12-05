@@ -14,6 +14,10 @@ const I18N = {
     installNote: '装好后可以像 App 一样从图标打开，没网也能用。数据仍然只保存在这台设备上。',
     installOk: '知道了',
     installDone: '已安装，可以从桌面或主屏幕的图标打开',
+    themeSystem: '🖥️ 跟随系统',
+    themeLight: '☀️ 浅色',
+    themeDark: '🌙 深色',
+    themeTitle: '外观：{name}（点一下切换）',
     installIOS: ['用 Safari 打开这个网页（在微信等 App 里打开的话，先点右上角「…」选「在 Safari 中打开」）', '点屏幕下方的「分享」按钮（方框加向上的箭头）', '往下找到「添加到主屏幕」，点「添加」'],
     installAndroid: ['用 Chrome 打开这个网页', '点右上角的「⋮」菜单', '选「添加到主屏幕」或「安装应用」'],
     installDesktop: ['用 Chrome 或 Edge 打开这个网页', '点地址栏右侧的「安装」图标（一个电脑加向下箭头），或者右上角「⋮」菜单 →「投放、保存和分享」→「将页面作为应用安装」', '点「安装」，之后就能从桌面或开始菜单打开'],
@@ -174,6 +178,10 @@ const I18N = {
     installNote: 'Once installed, open it from its icon like an app. It works offline, and your data still stays on this device only.',
     installOk: 'Got it',
     installDone: 'Installed. Open it from the icon on your desktop or home screen.',
+    themeSystem: '🖥️ Auto',
+    themeLight: '☀️ Light',
+    themeDark: '🌙 Dark',
+    themeTitle: 'Appearance: {name} (tap to change)',
     installIOS: ['Open this page in Safari (if it opened inside another app, tap ··· and choose "Open in Safari")', 'Tap the Share button at the bottom (a square with an up arrow)', 'Scroll down, tap "Add to Home Screen", then "Add"'],
     installAndroid: ['Open this page in Chrome', 'Tap the ⋮ menu at the top right', 'Choose "Add to Home screen" or "Install app"'],
     installDesktop: ['Open this page in Chrome or Edge', 'Click the Install icon at the right of the address bar (a screen with a down arrow), or the ⋮ menu → "Cast, save, and share" → "Install page as app"', 'Click "Install"; then open it from your desktop or Start menu'],
@@ -831,6 +839,7 @@ function applyStaticText() {
   $$('[data-cur-label]').forEach(el => { el.textContent = t(el.dataset.curLabel, { cur: CURRENCIES[state.currency] }); });
   $('#langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
   $('#langBtn').setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
+  renderThemeBtn();
 
   const curOptions = Object.keys(CURRENCIES).map(c => `<option value="${c}">${t('cur' + c)}</option>`).join('');
   $('#currency').innerHTML = curOptions;
@@ -849,6 +858,8 @@ function applyStaticText() {
 function renderRateNote() {
   const vars = { cny: rates.CNY.toFixed(2), eur: rates.EUR.toFixed(3), date: rateInfo.date };
   $('#rateNote').textContent = t(rateInfo.live ? 'rateLive' : 'rateOffline', vars);
+  // on computer screens the footer notes are cut to one line; hovering shows the whole text
+  $$('.foot-note').forEach(el => { el.title = el.textContent; });
 }
 
 /* ================= items tab ================= */
@@ -1416,6 +1427,40 @@ $('#langBtn').addEventListener('click', () => {
   if (old) old.hidden = true;
   renderAll();
 });
+
+/* Appearance: follow the system (default), always light, or always dark.
+   index.html sets data-theme before the first paint; this keeps it in step afterwards. */
+const THEME_KEY = 'cost-per-day.theme';
+const THEMES = ['system', 'light', 'dark'];
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+let themePref = (() => {
+  try { const v = localStorage.getItem(THEME_KEY); return THEMES.includes(v) ? v : 'system'; } catch (e) { return 'system'; }
+})();
+
+function applyTheme() {
+  const dark = themePref === 'dark' || (themePref === 'system' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = dark ? '#1b1714' : '#e8704a';
+}
+
+function renderThemeBtn() {
+  const key = { system: 'themeSystem', light: 'themeLight', dark: 'themeDark' }[themePref];
+  const name = t(key);
+  const btn = $('#themeBtn');
+  btn.innerHTML = `<span class="theme-icon">${esc(name.split(' ')[0])}</span><span class="theme-label">${esc(name.split(' ').slice(1).join(' '))}</span>`;
+  btn.title = t('themeTitle', { name: name.split(' ').slice(1).join(' ') });
+  btn.setAttribute('aria-label', btn.title);
+}
+
+$('#themeBtn').addEventListener('click', () => {
+  themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  try { localStorage.setItem(THEME_KEY, themePref); } catch (e) { /* still switches for this visit */ }
+  applyTheme();
+  renderThemeBtn();
+});
+darkQuery.addEventListener('change', () => { if (themePref === 'system') applyTheme(); });
+applyTheme();
 
 /** Amounts typed in the calculators are in the display currency; convert them when it changes. */
 function convertDrafts(from, to) {

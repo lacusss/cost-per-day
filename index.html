@@ -8,10 +8,20 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23e8704a'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>日</text></svg>">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#e8704a">
+<script>
+  // Pick light/dark before the first paint so the page never flashes the wrong theme.
+  (function () {
+    var pref = null;
+    try { pref = localStorage.getItem('cost-per-day.theme'); } catch (e) {}
+    var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#1b1714' : '#e8704a';
+  })();
+</script>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="hero">
@@ -20,6 +30,7 @@
       <p class="eyebrow" data-i18n="eyebrow">日均成本</p>
       <div class="hero-btns">
         <button class="lang-btn install-btn" id="installBtn" type="button" hidden data-i18n="installBtn">📲 安装到桌面 / 手机</button>
+        <button class="lang-btn theme-btn" id="themeBtn" type="button"></button>
         <button class="lang-btn" id="langBtn" type="button">EN</button>
       </div>
     </div>
@@ -230,6 +241,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
