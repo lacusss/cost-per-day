@@ -11,14 +11,17 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="hero">
   <div class="hero-inner">
     <div class="hero-top">
       <p class="eyebrow" data-i18n="eyebrow">日均成本</p>
-      <button class="lang-btn" id="langBtn" type="button">EN</button>
+      <div class="hero-btns">
+        <button class="lang-btn install-btn" id="installBtn" type="button" hidden data-i18n="installBtn">📲 安装到桌面 / 手机</button>
+        <button class="lang-btn" id="langBtn" type="button">EN</button>
+      </div>
     </div>
     <h1 data-i18n="h1">这样东西，每天花你多少钱？</h1>
     <p class="lead" data-i18n="lead">记下买的东西和价格，用得越久，每天的成本越低。买之前先算一笔账，用久了帮你判断该换还是该留。</p>
@@ -218,6 +221,15 @@
   </form>
 </dialog>
 
-<script src="app.js?v=9"></script>
+<dialog id="installDialog">
+  <form method="dialog">
+    <h3 data-i18n="installTitle">安装到桌面 / 主屏幕</h3>
+    <div id="installSteps" class="install-steps"></div>
+    <p class="install-note" data-i18n="installNote">装好后可以像 App 一样从图标打开，没网也能用。数据仍然只保存在这台设备上。</p>
+    <div class="dialog-actions"><span class="spacer"></span><button type="submit" class="btn primary" data-i18n="installOk">知道了</button></div>
+  </form>
+</dialog>
+
+<script src="app.js?v=10"></script>
 </body>
 </html>

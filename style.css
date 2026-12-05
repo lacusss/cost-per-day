@@ -44,6 +44,11 @@ button, input, select { font: inherit; color: inherit; }
   padding: 5px 14px; font-weight: 700; font-size: 14px; cursor: pointer;
 }
 .lang-btn:hover { background: #fff; }
+.hero-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.install-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+.install-btn:hover { background: #d9603b; }
+.install-steps ol { margin: 0; padding-left: 22px; line-height: 1.8; }
+.install-note { color: var(--ink-2); font-size: 14px; margin: 0; }
 .price-row { grid-template-columns: 2fr 1fr; }
 .eyebrow {
   display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px;

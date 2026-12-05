@@ -9,6 +9,14 @@ const I18N = {
     htmlLang: 'zh-CN',
     locale: 'zh-CN',
     title: '日均成本 · 每样东西每天花你多少钱',
+    installBtn: '📲 安装到桌面 / 手机',
+    installTitle: '安装到桌面 / 主屏幕',
+    installNote: '装好后可以像 App 一样从图标打开，没网也能用。数据仍然只保存在这台设备上。',
+    installOk: '知道了',
+    installDone: '已安装，可以从桌面或主屏幕的图标打开',
+    installIOS: ['用 Safari 打开这个网页（在微信等 App 里打开的话，先点右上角「…」选「在 Safari 中打开」）', '点屏幕下方的「分享」按钮（方框加向上的箭头）', '往下找到「添加到主屏幕」，点「添加」'],
+    installAndroid: ['用 Chrome 打开这个网页', '点右上角的「⋮」菜单', '选「添加到主屏幕」或「安装应用」'],
+    installDesktop: ['用 Chrome 或 Edge 打开这个网页', '点地址栏右侧的「安装」图标（一个电脑加向下箭头），或者右上角「⋮」菜单 →「投放、保存和分享」→「将页面作为应用安装」', '点「安装」，之后就能从桌面或开始菜单打开'],
     eyebrow: '日均成本',
     h1: '这样东西，每天花你多少钱？',
     lead: '记下买的东西和价格，用得越久，每天的成本越低。买之前先算一笔账，用久了帮你判断该换还是该留。',
@@ -161,6 +169,14 @@ const I18N = {
     htmlLang: 'en',
     locale: 'en-US',
     title: 'Cost per Day · What your things really cost',
+    installBtn: '📲 Install app',
+    installTitle: 'Install to your desktop or home screen',
+    installNote: 'Once installed, open it from its icon like an app. It works offline, and your data still stays on this device only.',
+    installOk: 'Got it',
+    installDone: 'Installed. Open it from the icon on your desktop or home screen.',
+    installIOS: ['Open this page in Safari (if it opened inside another app, tap ··· and choose "Open in Safari")', 'Tap the Share button at the bottom (a square with an up arrow)', 'Scroll down, tap "Add to Home Screen", then "Add"'],
+    installAndroid: ['Open this page in Chrome', 'Tap the ⋮ menu at the top right', 'Choose "Add to Home screen" or "Install app"'],
+    installDesktop: ['Open this page in Chrome or Edge', 'Click the Install icon at the right of the address bar (a screen with a down arrow), or the ⋮ menu → "Cast, save, and share" → "Install page as app"', 'Click "Install"; then open it from your desktop or Start menu'],
     eyebrow: 'Cost per Day',
     h1: 'What does it cost you per day?',
     lead: 'Log what you buy and what you paid. The longer you use it, the less it costs per day. Check the math before you buy, and get a hint on when to replace it.',
@@ -1484,6 +1500,26 @@ setInterval(refreshRates, RATE_MAX_AGE);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* the site still works without it */ });
 }
+
+// Install button: one tap where the browser supports it, otherwise step-by-step instructions.
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;
+$('#installBtn').hidden = isStandalone(); // already opened as the installed app: nothing to install
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; installPrompt = null; toast(t('installDone')); });
+$('#installBtn').addEventListener('click', async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) { /* ignore */ }
+    installPrompt = null;
+    return;
+  }
+  const key = isIOS ? 'installIOS' : /android/i.test(navigator.userAgent) ? 'installAndroid' : 'installDesktop';
+  const steps = I18N[lang][key] || I18N.zh[key];
+  $('#installSteps').innerHTML = '<ol>' + steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
+  $('#installDialog').showModal();
+});
 
 // Days change at midnight and rates go stale: refresh when the page comes back into view.
 let lastDay = todayStr();
