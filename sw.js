@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `cost-per-day:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const scope = new URL(self.registration.scope);
 const scopedUrl = (path) => new URL(path, scope).href;
 const indexUrl = scopedUrl('index.html');
@@ -17,6 +17,7 @@ const cacheFirstUrls = new Set([
   scopedUrl('icons/icon-512.png'),
   scopedUrl('icons/icon-maskable-512.png'),
   scopedUrl('icons/apple-touch-icon.png'),
+  scopedUrl('icons/favicon-64.png'),
 ]);
 
 self.addEventListener('install', (event) => {
